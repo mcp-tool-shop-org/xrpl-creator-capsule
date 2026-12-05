@@ -1,14 +1,14 @@
 # xrpl-creator-capsule: how it works
 
-Mapped at 2026-11-11 from commit e94f89e by Atlas 1.26.0.
+Mapped at 2026-12-05 from commit e28a310 by Atlas 1.28.0.
 
 ## What this is
 
 12 parts, mostly TypeScript (183 files), Rust (4), CSS (3), JavaScript (2), Astro (1), HTML (1) and shell (1). Work enters through 3 doors; the busiest is CI, which reaches 8 parts. It deploys a site to GitHub Pages. People install the capsule-desktop desktop app.
 
-## What changed since 2026-10-01 (868aa7d)
+## What changed since 2026-11-11 (e94f89e)
 
-Nothing structural changed since 2026-10-01; 2 files changed content.
+Nothing structural changed since 2026-11-11; 7 files changed content.
 
 ## What comes in
 
@@ -67,7 +67,7 @@ No two parts export a helper that looks alike.
 
 ## Hand-authored
 
-People write .github/, artifacts/, docs/, fixtures/, the repository root and site/; 6 writes with paths built at run time may land here.
+People write .github/, artifacts/, docs/, the repository root and site/. The data in fixtures/ is written by no code this map names; 6 writes with paths built at run time may land here.
 
 ## Where to start
 
