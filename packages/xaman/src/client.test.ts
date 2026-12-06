@@ -21,14 +21,14 @@ vi.mock("xumm-sdk", async (importOriginal) => {
   const actual = await importOriginal<typeof import("xumm-sdk")>();
   return {
     ...actual,
-    XummSdk: vi.fn().mockImplementation(() => ({
+    XummSdk: vi.fn().mockImplementation(function () { return ({
       payload: {
         cancel: mockCancel,
         create: mockCreate,
         subscribe: mockSubscribe,
         get: mockGet,
       },
-    })),
+    }); }),
   };
 });
 
