@@ -8,9 +8,9 @@ vi.mock("xrpl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("xrpl")>();
   return {
     ...actual,
-    Client: vi.fn().mockImplementation(() => ({
+    Client: vi.fn().mockImplementation(function () { return ({
       request: mockRequest,
-    })),
+    }); }),
   };
 });
 

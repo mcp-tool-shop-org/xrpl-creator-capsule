@@ -19,10 +19,10 @@ vi.mock("@capsule/xaman", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@capsule/xaman")>();
   return {
     ...actual,
-    XamanClient: vi.fn().mockImplementation(() => ({
+    XamanClient: vi.fn().mockImplementation(function () { return ({
       createPayload: mockCreatePayload,
       subscribeToPayload: mockSubscribeToPayload,
-    })),
+    }); }),
   };
 });
 

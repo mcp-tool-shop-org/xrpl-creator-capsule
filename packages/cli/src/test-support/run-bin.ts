@@ -49,6 +49,19 @@ export async function runBin(argv: string[]) {
   const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
+  // Vitest 4: vi.spyOn() on an already-spied method returns the SAME spy
+  // instance (Vitest 3 handed back a fresh-call wrapper each time), so a
+  // second runBin() in one test file would otherwise observe the previous
+  // run's accumulated console/exit calls in .mock.calls — breaking the
+  // "advances PAST the presence check" assertions that read errorSpy as if
+  // it held only this run's output. Clear each spy's call history so every
+  // run sees only its own bin.ts invocation. We clear rather than restore:
+  // process.exit must stay installed-but-disarmed past the window below (see
+  // the sentinel note above), which a full restore would undo.
+  exitSpy.mockClear();
+  errorSpy.mockClear();
+  logSpy.mockClear();
+
   const savedListeners = process.listeners("unhandledRejection");
   process.removeAllListeners("unhandledRejection");
   process.on("unhandledRejection", () => {});
