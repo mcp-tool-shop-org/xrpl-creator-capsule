@@ -78,35 +78,58 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 5,
       "assigned": 0,
-      "changed": 7,
+      "changed": 22,
       "moved": 0,
-      "parts": 5,
+      "parts": 7,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "door",
+        "sentence": "CI now also runs packages/core/src/fuzz.property.test.ts.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "packages/core/src/fuzz.property.test.ts"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`19 18 * * 3`), Wednesday at 18:19 UTC; or by hand. It runs no file this map can see.",
+        "subjects": [
+          ".github/workflows/scorecard.yml"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "app/ is now read by CONTRIBUTING.md.",
+        "subjects": [
+          "app/",
+          "CONTRIBUTING.md"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-11-11; 7 files changed content.",
+        "sentence": "5 files added and 22 changed content, across 7 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "e94f89eb90df651a45a2abb1693689cf67d87e9b",
-      "generatedAt": "2026-11-11T22:52:23.207Z"
+      "commit": "e28a310941b84de4e0014dd87f1b32d55bca53f9",
+      "generatedAt": "2026-12-05T18:24:59.806Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "e28a310941b84de4e0014dd87f1b32d55bca53f9",
+  "commit": "4bc5197defae3256577fad5420a8d44dc5de0114",
   "defaultBranch": "main",
-  "derived": "12 parts, mostly TypeScript (183 files), Rust (4), CSS (3), JavaScript (2), Astro (1), HTML (1) and shell (1). Work enters through 3 doors; the busiest is CI, which reaches 8 parts. It deploys a site to GitHub Pages. People install the capsule-desktop desktop app.",
+  "derived": "12 parts, mostly TypeScript (184 files), Rust (4), CSS (3), JavaScript (2), Astro (1), HTML (1) and shell (1). Work enters through 4 doors; the busiest is CI, which reaches 8 parts. It deploys a site to GitHub Pages. People install the capsule-desktop desktop app.",
   "doors": [
     {
       "builds": [
@@ -151,7 +174,7 @@
         {
           "boundary": "core",
           "depth": 0,
-          "files": 36
+          "files": 37
         },
         {
           "boundary": "root",
@@ -217,6 +240,7 @@
         "packages/cli/src/lib/json-input.test.ts",
         "packages/core/src/access-grant-validate.test.ts",
         "packages/core/src/access-policy-validate.test.ts",
+        "packages/core/src/fuzz.property.test.ts",
         "packages/core/src/governance-validate.test.ts",
         "packages/core/src/hash.test.ts",
         "packages/core/src/receipt-validate.test.ts",
@@ -238,8 +262,8 @@
         "packages/xrpl/src/verify-minter.test.ts",
         "packages/xrpl/src/wallet.test.ts"
       ],
-      "runsCount": 62,
-      "runsMore": 111,
+      "runsCount": 63,
+      "runsMore": 112,
       "sends": [
         "uploads coverage to Codecov",
         "builds app/src-tauri/src/main.rs, packages/cli/src/, packages/core/src/, packages/storage/src/, packages/xaman/src/ and packages/xrpl/src/ into MSI and NSIS installers and uploads them to the release, on a release event"
@@ -281,6 +305,29 @@
       "stages": [],
       "triggers": [
         "on a push to main touching 2 paths",
+        "or by hand"
+      ]
+    },
+    {
+      "checks": [],
+      "checksCount": 0,
+      "checksMore": 0,
+      "file": ".github/workflows/scorecard.yml",
+      "id": ".github/workflows/scorecard.yml",
+      "landings": [],
+      "name": "OpenSSF Scorecard",
+      "pushes": false,
+      "reach": [],
+      "runs": [],
+      "runsCount": 0,
+      "runsMore": 0,
+      "sends": [
+        "uploads a SARIF report to code scanning"
+      ],
+      "stages": [],
+      "triggers": [
+        "on a `branch_protection_rule` event",
+        "on a schedule (`19 18 * * 3`), Wednesday at 18:19 UTC",
         "or by hand"
       ]
     },
@@ -376,7 +423,7 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-05T18:24:59.806Z",
+  "generatedAt": "2026-12-07T22:19:33.687Z",
   "limits": [
     "4 imports could not be resolved: `app/bridge-worker-commands.ts` imports `xrpl`, which is not declared; `app/bridge-worker-mint-persist.test.ts` imports `xrpl`, which is not declared; `app/bridge-worker-verify-release.test.ts` imports `xrpl`, which is not declared; and 1 more.",
     "6 writes and 15 reads use paths built at run time and are not named here.",
@@ -420,11 +467,11 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 77,
+  "testFiles": 78,
   "testedBy": {
     "app": 27,
     "cli": 23,
-    "core": 35,
+    "core": 36,
     "storage": 13,
     "xaman": 4,
     "xrpl": 28
