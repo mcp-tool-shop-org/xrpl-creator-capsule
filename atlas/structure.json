@@ -25,12 +25,20 @@
           "path": ".github/ISSUE_TEMPLATE/publish-failure.md"
         },
         {
-          "hash": "3adb8e51c2c10387c57a93fa54fc3076cca9a45abbd91c1a49a5fa34dd5736ef",
+          "hash": "9baef821f56907e0fd7e70dd39241b3f75b5460ec6e6c421c9eabbb06f190e67",
+          "path": ".github/dependabot.yml"
+        },
+        {
+          "hash": "340e56dc9a43526574147809ae0df0eb9fd2be4dd53e47a4d8780d58960ed23a",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "93dc62c74dfddae3a1dc3291b236a3e266cc0f9963100f2967357b3f3833b310",
+          "hash": "7c862ad377e76a6c8d0338544199719d04e837835a51d6dd1387e9b9e85c3096",
           "path": ".github/workflows/pages.yml"
+        },
+        {
+          "hash": "ab780a4eacc1fa55f266caa261ea04d300ab0bb80d05f85cba018a3f25f690aa",
+          "path": ".github/workflows/scorecard.yml"
         }
       ],
       "globs": [
@@ -1041,7 +1049,7 @@
           "path": "app/index.html"
         },
         {
-          "hash": "c8a1e63ebce85296c65bd8f0b7597959522726331f20964bcfc4cd34b23382e6",
+          "hash": "c5e59a98cf2b256a5b799cc4bf2059e62fdf7137ce6b613a1af6ead81597265c",
           "path": "app/package.json"
         },
         {
@@ -1077,7 +1085,7 @@
           "path": "app/scripts/bundle-bridge.mjs"
         },
         {
-          "hash": "e77801f9c9478608b764c2382e030540bd960f947db1b4f9cdb99ddfaa42bebf",
+          "hash": "4f29b20997bae53da835bdf79e7d3543e76a27b936532629a7f93a8e540e2210",
           "path": "app/src-tauri/Cargo.lock"
         },
         {
@@ -1094,19 +1102,19 @@
           "path": "app/src-tauri/capabilities/default.json"
         },
         {
-          "hash": "d5b96c76c0e3f7d9e46c34f4de83aba6be7d4a9b4e9dfefccb28cf07b846bd51",
+          "hash": "d1fddad3f03bd23357c9127d799278cd7fe9ea8a6c0e111a8c6cf2585200e348",
           "path": "app/src-tauri/gen/schemas/acl-manifests.json"
         },
         {
-          "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "hash": "eaecf7b14a9a0181c2766c934ca5917f1d019b08716c6db2c1b2aeeaf6077807",
           "path": "app/src-tauri/gen/schemas/capabilities.json"
         },
         {
-          "hash": "5d1b1ba6408640103bb5214db091630e07d60c261df7074ec13a19484844bd93",
+          "hash": "88d8a67ed68c0452a9828be692cb0f8b50f95c2524e230ad90dbc955ccb77376",
           "path": "app/src-tauri/gen/schemas/desktop-schema.json"
         },
         {
-          "hash": "5d1b1ba6408640103bb5214db091630e07d60c261df7074ec13a19484844bd93",
+          "hash": "88d8a67ed68c0452a9828be692cb0f8b50f95c2524e230ad90dbc955ccb77376",
           "path": "app/src-tauri/gen/schemas/windows-schema.json"
         },
         {
@@ -1316,6 +1324,10 @@
         {
           "hash": "a74f9188730ee95238395c8dd656300c1409ced162ead38df5746884e40c09d7",
           "path": "app/src-tauri/icons/ios/AppIcon-83.5x83.5@2x.png"
+        },
+        {
+          "hash": "e8ef8bde48968bd9eab665db97deda6d6319fe001ab265ac6b0f99a3a5ad7b3a",
+          "path": "app/src-tauri/osv-scanner.toml"
         },
         {
           "hash": "ba4805032fece89de0ab82490c05ed962e6a642bca9943862942e6b76c8bd783",
@@ -7255,7 +7267,7 @@
           "path": "packages/cli/src/commands/validate.ts"
         },
         {
-          "hash": "9b648015d2ce07c499dd4c64b9f4f337c10a3d859104ca0a70706d37d50b0b82",
+          "hash": "9e5d302226fdc435eb163dd92eba8af5f41ec53c179322701f037234bfe51d86",
           "importNames": [
             {
               "form": "import",
@@ -7723,7 +7735,7 @@
           "path": "packages/cli/src/commands/verify-release.ts"
         },
         {
-          "hash": "fd95cdf9969714a13c9b843f1d9a438c2bcf71c2f5319b86b389b1a69fb4a1c1",
+          "hash": "a1f90f7431b22ccdd60482b7d9a9653f91bd6275907b1153d3118f11b28d99f1",
           "importNames": [
             {
               "form": "import",
@@ -8014,7 +8026,7 @@
               "line": 45
             }
           ],
-          "hash": "6aab9ec72ba6e09bbe5342a68004330d51d5e2820d17fb7df2b7db6610c30599",
+          "hash": "d4bb34eba91e09d498baa0066ba1096fba5f5f1e75032f73029349ec41b5a17a",
           "importNames": [
             {
               "form": "import",
@@ -8374,6 +8386,85 @@
             }
           ],
           "path": "packages/core/src/ajv-formats-interop.ts"
+        },
+        {
+          "hash": "23fe653c6c297ceaaaac17cd421d395d3a9d6e11f8e11f303c00cbb97a3c2065",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "*"
+                }
+              ],
+              "purl": "pkg:npm/fast-check",
+              "specifier": "fast-check",
+              "typeOnly": false
+            }
+          ],
+          "importOrder": [
+            "packages/core/src/manifest.ts",
+            "packages/core/src/receipt.ts",
+            "packages/core/src/governance-policy.ts",
+            "packages/core/src/payout-proposal.ts",
+            "packages/core/src/payout-decision.ts",
+            "packages/core/src/payout-execution.ts",
+            "packages/core/src/hash.ts",
+            "packages/core/src/validate.ts",
+            "packages/core/src/resolve.ts",
+            "packages/core/src/receipt-validate.ts",
+            "packages/core/src/access-policy-validate.ts",
+            "packages/core/src/access-grant-validate.ts",
+            "packages/core/src/recovery-bundle-validate.ts",
+            "packages/core/src/governance-validate.ts"
+          ],
+          "importsFiles": [
+            "packages/core/src/access-grant-validate.ts",
+            "packages/core/src/access-policy-validate.ts",
+            "packages/core/src/governance-policy.ts",
+            "packages/core/src/governance-validate.ts",
+            "packages/core/src/hash.ts",
+            "packages/core/src/manifest.ts",
+            "packages/core/src/payout-decision.ts",
+            "packages/core/src/payout-execution.ts",
+            "packages/core/src/payout-proposal.ts",
+            "packages/core/src/receipt-validate.ts",
+            "packages/core/src/receipt.ts",
+            "packages/core/src/recovery-bundle-validate.ts",
+            "packages/core/src/resolve.ts",
+            "packages/core/src/validate.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/fast-check"
+            },
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "packages/core/src/fuzz.property.test.ts",
+          "testFramework": "vitest"
         },
         {
           "constantOnly": true,
@@ -9225,7 +9316,7 @@
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 35,
+      "testedBy": 36,
       "unresolvedSites": 0
     },
     {
@@ -9335,6 +9426,10 @@
           "path": "CHANGELOG.md"
         },
         {
+          "hash": "44e1fbd144010b58c54292038c1afba8fa0fc3d7ed38287a6c7be285370247e6",
+          "path": "CONTRIBUTING.md"
+        },
+        {
           "hash": "367e5141e4f5884e5791c4021f33a9faa958840a5decf44e1b273a87aad1c459",
           "path": "LICENSE"
         },
@@ -9359,7 +9454,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "ec89aa6496378fa21ffec38699e9285b95b24961be5e7243842b764d6ae80b78",
+          "hash": "3c5fcc6d223d75e8aebd1fcf01cbab102237c5d9478bcf195ac62a01e92f889f",
           "path": "README.md"
         },
         {
@@ -9375,7 +9470,7 @@
           "path": "SCORECARD.md"
         },
         {
-          "hash": "6c8f0dddb7610becca4f33b7e35ec2a907a28a99cc4fab9fa396dcf5a1c50612",
+          "hash": "d8c52f86d4c68e4e5892943dda0c17d7dc3e8d84d95b4f99cb2e81702a2e09ea",
           "path": "SECURITY.md"
         },
         {
@@ -9387,11 +9482,11 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "f640f12c7f4f2630adf479b19717b7b3b169e15b74fb259516684f809eed3593",
+          "hash": "4a5b511693783e452454d41fd5e375c9cb284c5687fa459828fa0a2fe58dcb13",
           "path": "package-lock.json"
         },
         {
-          "hash": "9e47af135c7be04b1a21059ec525e81c316bcadafdca2b72e0fbb7ebc3acc482",
+          "hash": "09e6788ed9d747b42af45606455274a7157d0b492a6d85b5983acbd8b2035adc",
           "path": "package.json"
         },
         {
@@ -9958,7 +10053,7 @@
           "path": "packages/xaman/package.json"
         },
         {
-          "hash": "dd9e6cb079439294cb8dad6bc2487b6856c8d56a740cb8d8bc8cbfbe472563e0",
+          "hash": "c09885ba888f5619e314ab4a6710c55024d054cfc7c68ceb8880965939b4d0e5",
           "importNames": [
             {
               "form": "import",
@@ -10330,7 +10425,7 @@
           "path": "packages/xrpl/package.json"
         },
         {
-          "hash": "2e4ae21242ab2d79694eff018490c4d1e88da9a4ddaf51ab982d4d21981ce124",
+          "hash": "f8cd1b499c7e2016296e42856623b60572b8c2cfadfecc89260366597f33556a",
           "importNames": [
             {
               "form": "import",
@@ -10427,7 +10522,7 @@
           "path": "packages/xrpl/src/account-nfts.ts"
         },
         {
-          "hash": "5d11bbc6c3025638237cf3d50242561abf14e1a0ce068f8684669c5820b5a5ac",
+          "hash": "9bcb877e1e3b5c13f7e441e774ffd727e4aed7f38b474dc3c33e4eae367055aa",
           "importNames": [
             {
               "form": "import",
@@ -10740,7 +10835,7 @@
           "path": "packages/xrpl/src/issue-release.ts"
         },
         {
-          "hash": "94d75553d5bc2c8703dfb995f8b1f0be4eb31d047c1660ed26c93bc6a99507e7",
+          "hash": "20a5339856152c17e862d8980321a52c92afdbbc5fa6ce37463ed448536911d1",
           "importNames": [
             {
               "form": "import",
@@ -10974,7 +11069,7 @@
           "path": "packages/xrpl/src/network.ts"
         },
         {
-          "hash": "9f1a67ce6e538613d35c178adcc2364afd8899321e9d5daa468e48b91c373a11",
+          "hash": "693ebfef2a78958b607b1f065c9f9927f7575fb972a966991266ebadef1fe822",
           "importNames": [
             {
               "form": "import",
@@ -11078,7 +11173,7 @@
           "path": "packages/xrpl/src/read-nft.ts"
         },
         {
-          "hash": "db377b437be2456180d8b1786976234a91e8fc65c3806d2864bce8cc1b6d63ae",
+          "hash": "f91f35d782970fe443793c8939f53639f0206e9aa5026b0e9c254a43fda6be2a",
           "importNames": [
             {
               "form": "import",
@@ -11172,7 +11267,7 @@
           "path": "packages/xrpl/src/verify-minter.ts"
         },
         {
-          "hash": "f4f19f9c0a63e89fda1e1ee9d051bc60ad83db215fbf2cc5d95e7238b34ef97a",
+          "hash": "b17ac2c444e9b7306d6a5e6d57b1859427b480b02ceef379906290750170edb6",
           "importNames": [
             {
               "form": "import",
@@ -11540,7 +11635,7 @@
         {
           "boundary": "core",
           "depth": 0,
-          "files": 36
+          "files": 37
         },
         {
           "boundary": "root",
@@ -12174,6 +12269,13 @@
         {
           "job": "test",
           "matched": true,
+          "path": "packages/core/src/fuzz.property.test.ts",
+          "runKind": "executes",
+          "via": "verify.sh → vitest vitest.config.ts"
+        },
+        {
+          "job": "test",
+          "matched": true,
           "path": "packages/core/src/governance-validate.test.ts",
           "runKind": "executes",
           "via": "verify.sh → vitest vitest.config.ts"
@@ -12344,7 +12446,7 @@
           "runKind": "executes"
         }
       ],
-      "runsCount": 92,
+      "runsCount": 93,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -12360,7 +12462,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 48,
+          "files": 49,
           "job": "test",
           "runner": "vitest",
           "step": "Verify",
@@ -12578,6 +12680,75 @@
       "usesWorkflowToken": false
     },
     {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
+      "file": ".github/workflows/scorecard.yml",
+      "jobs": [
+        {
+          "basis": "declared",
+          "name": "analysis",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ]
+        }
+      ],
+      "landings": [],
+      "mentions": [],
+      "name": "OpenSSF Scorecard",
+      "permissions": [
+        "actions:read",
+        "contents:read",
+        "id-token:write",
+        "security-events:write"
+      ],
+      "pushes": false,
+      "reach": [],
+      "readers": [],
+      "runs": [],
+      "runsCount": 0,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [
+        {
+          "event": "branch_protection_rule"
+        },
+        {
+          "cron": "19 18 * * 3",
+          "event": "schedule"
+        },
+        {
+          "event": "workflow_dispatch"
+        }
+      ],
+      "uses": [
+        "actions/checkout",
+        "actions/upload-artifact",
+        "github/codeql-action/upload-sarif",
+        "ossf/scorecard-action"
+      ],
+      "usesWorkflowToken": false
+    },
+    {
       "app": "desktop",
       "checksCount": 0,
       "commands": [],
@@ -12692,10 +12863,21 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "e28a310941b84de4e0014dd87f1b32d55bca53f9",
-    "tracked": 346
+    "commit": "4bc5197defae3256577fad5420a8d44dc5de0114",
+    "tracked": 351
   },
   "landings": [
+    {
+      "readers": [
+        {
+          "by": "CONTRIBUTING.md",
+          "call": "--prefix",
+          "confidence": "text"
+        }
+      ],
+      "target": "app",
+      "writers": []
+    },
     {
       "readers": [
         {
@@ -13344,8 +13526,8 @@
       "manifest": "app/package.json",
       "name": "@vitest/coverage-v8",
       "purl": "pkg:npm/%40vitest/coverage-v8",
-      "range": "3.2.7",
-      "version": "3.2.7",
+      "range": "^4.1.12",
+      "version": "4.1.12",
       "versionFrom": "package-lock.json"
     },
     {
@@ -13394,8 +13576,8 @@
       "manifest": "app/package.json",
       "name": "vitest",
       "purl": "pkg:npm/vitest",
-      "range": "3.2.7",
-      "version": "3.2.7",
+      "range": "^4.1.12",
+      "version": "4.1.12",
       "versionFrom": "package-lock.json"
     },
     {
@@ -13404,8 +13586,18 @@
       "manifest": "package.json",
       "name": "@vitest/coverage-v8",
       "purl": "pkg:npm/%40vitest/coverage-v8",
-      "range": "3.2.7",
-      "version": "3.2.7",
+      "range": "^4.1.12",
+      "version": "4.1.12",
+      "versionFrom": "package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": "package.json",
+      "name": "fast-check",
+      "purl": "pkg:npm/fast-check",
+      "range": "^4.11.0",
+      "version": "4.11.0",
       "versionFrom": "package-lock.json"
     },
     {
@@ -13424,8 +13616,8 @@
       "manifest": "package.json",
       "name": "vitest",
       "purl": "pkg:npm/vitest",
-      "range": "3.2.7",
-      "version": "3.2.7",
+      "range": "^4.1.12",
+      "version": "4.1.12",
       "versionFrom": "package-lock.json"
     },
     {
@@ -13621,7 +13813,7 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 77,
+  "testFiles": 78,
   "unassigned": [],
   "workspaces": [
     "app",

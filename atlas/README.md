@@ -1,24 +1,28 @@
 # xrpl-creator-capsule: how it works
 
-Mapped at 2026-12-05 from commit e28a310 by Atlas 1.28.0.
+Mapped at 2026-12-07 from commit 4bc5197 by Atlas 1.28.0.
 
 ## What this is
 
-12 parts, mostly TypeScript (183 files), Rust (4), CSS (3), JavaScript (2), Astro (1), HTML (1) and shell (1). Work enters through 3 doors; the busiest is CI, which reaches 8 parts. It deploys a site to GitHub Pages. People install the capsule-desktop desktop app.
+12 parts, mostly TypeScript (184 files), Rust (4), CSS (3), JavaScript (2), Astro (1), HTML (1) and shell (1). Work enters through 4 doors; the busiest is CI, which reaches 8 parts. It deploys a site to GitHub Pages. People install the capsule-desktop desktop app.
 
-## What changed since 2026-11-11 (e94f89e)
+## What changed since 2026-12-05 (e28a310)
 
-Nothing structural changed since 2026-11-11; 7 files changed content.
+- CI now also runs packages/core/src/fuzz.property.test.ts.
+- OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`19 18 * * 3`), Wednesday at 18:19 UTC; or by hand. It runs no file this map can see.
+- app/ is now read by CONTRIBUTING.md.
+- 5 files added and 22 changed content, across 7 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request; on a push touching 14 paths; when a release is published; or by hand. Runs app/scripts/bundle-bridge.mjs, verify.sh, app/bridge-worker-access.test.ts and 111 more; builds app/src-tauri/src/main.rs, packages/cli/src/, packages/core/src/ and 33 more; checks app/bridge-worker-commands.ts, app/bridge-worker.ts, app/src-tauri/src/lib.rs and 5 more.
+1. **CI.** On a pull request; on a push touching 14 paths; when a release is published; or by hand. Runs app/scripts/bundle-bridge.mjs, verify.sh, app/bridge-worker-access.test.ts and 112 more; builds app/src-tauri/src/main.rs, packages/cli/src/, packages/core/src/ and 33 more; checks app/bridge-worker-commands.ts, app/bridge-worker.ts, app/src-tauri/src/lib.rs and 5 more.
 2. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
-3. **capsule-desktop** (the desktop app people install). Runs app/src-tauri/src/main.rs.
+3. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`19 18 * * 3`), Wednesday at 18:19 UTC; or by hand. Runs no file this map can see.
+4. **capsule-desktop** (the desktop app people install). Runs app/src-tauri/src/main.rs.
 
 ## What happens through CI
 
-1. The workflow runs 65 files in app, verify.sh in the repository root, 4 files in artifacts, 22 files in cli, 8 files in core, and 14 files in 3 more parts; it checks app/bridge-worker-commands.ts, app/bridge-worker.ts and app/src-tauri/src/lib.rs in app and artifacts/ in artifacts.
+1. The workflow runs 65 files in app, verify.sh in the repository root, 4 files in artifacts, 22 files in cli, 9 files in core, and 14 files in 3 more parts; it checks app/bridge-worker-commands.ts, app/bridge-worker.ts and app/src-tauri/src/lib.rs in app and artifacts/ in artifacts.
 2. It writes to app/src-tauri/gen/schemas/.
 3. It also writes to app/src-tauri/resources/, which is not tracked.
 4. It uploads coverage to Codecov.
@@ -31,6 +35,8 @@ Nothing structural changed since 2026-11-11; 7 files changed content.
 ## The other doors
 
 **Deploy site to GitHub Pages** runs site/astro.config.mjs and site/src/, and deploys the site.
+
+**OpenSSF Scorecard** runs no file this map can see and uploads a SARIF report to code scanning.
 
 **capsule-desktop** (the desktop app people install) runs app/src-tauri/src/main.rs.
 

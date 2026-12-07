@@ -67,7 +67,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "cli",
-      "qualifyingSourceCommits": 8,
+      "qualifyingSourceCommits": 9,
       "rebaseline": null
     },
     {
@@ -191,7 +191,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "xaman",
-      "qualifyingSourceCommits": 5,
+      "qualifyingSourceCommits": 6,
       "rebaseline": null
     },
     {
@@ -211,7 +211,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "xrpl",
-      "qualifyingSourceCommits": 5,
+      "qualifyingSourceCommits": 6,
       "rebaseline": null
     }
   ],
@@ -219,9 +219,14 @@
     "definition": "commits is how many commits in the window touch the file, including merges and commits dropped from coupling. lines is added plus deleted in those commits.",
     "files": [
       {
-        "commits": 17,
-        "lines": 380,
+        "commits": 18,
+        "lines": 382,
         "path": ".github/workflows/ci.yml"
+      },
+      {
+        "commits": 1,
+        "lines": 57,
+        "path": ".github/workflows/scorecard.yml"
       },
       {
         "commits": 1,
@@ -324,8 +329,8 @@
         "path": "app/bridge-worker.ts"
       },
       {
-        "commits": 6,
-        "lines": 12,
+        "commits": 7,
+        "lines": 16,
         "path": "app/package.json"
       },
       {
@@ -609,8 +614,8 @@
         "path": "artifacts/tsconfig.json"
       },
       {
-        "commits": 7,
-        "lines": 367,
+        "commits": 8,
+        "lines": 375,
         "path": "atlas/README.md"
       },
       {
@@ -619,18 +624,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 7,
-        "lines": 1860,
+        "commits": 8,
+        "lines": 1880,
         "path": "atlas/page.json"
       },
       {
-        "commits": 7,
-        "lines": 7612,
+        "commits": 8,
+        "lines": 7689,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 7,
-        "lines": 21242,
+        "commits": 8,
+        "lines": 28751,
         "path": "atlas/structure.json"
       },
       {
@@ -639,13 +644,13 @@
         "path": "codecov.yml"
       },
       {
-        "commits": 6,
-        "lines": 2802,
+        "commits": 7,
+        "lines": 3347,
         "path": "package-lock.json"
       },
       {
-        "commits": 6,
-        "lines": 17,
+        "commits": 7,
+        "lines": 21,
         "path": "package.json"
       },
       {
@@ -789,8 +794,8 @@
         "path": "packages/cli/src/commands/validate.test.ts"
       },
       {
-        "commits": 2,
-        "lines": 498,
+        "commits": 3,
+        "lines": 502,
         "path": "packages/cli/src/commands/verify-payout.test.ts"
       },
       {
@@ -809,8 +814,8 @@
         "path": "packages/cli/src/commands/verify-release.ts"
       },
       {
-        "commits": 2,
-        "lines": 364,
+        "commits": 3,
+        "lines": 368,
         "path": "packages/cli/src/commands/xaman-flow.test.ts"
       },
       {
@@ -829,8 +834,8 @@
         "path": "packages/cli/src/lib/json-input.ts"
       },
       {
-        "commits": 3,
-        "lines": 140,
+        "commits": 4,
+        "lines": 153,
         "path": "packages/cli/src/test-support/run-bin.ts"
       },
       {
@@ -894,8 +899,8 @@
         "path": "packages/storage/src/fs-store.ts"
       },
       {
-        "commits": 4,
-        "lines": 572,
+        "commits": 5,
+        "lines": 576,
         "path": "packages/xaman/src/client.test.ts"
       },
       {
@@ -929,8 +934,8 @@
         "path": "packages/xaman/src/verify.ts"
       },
       {
-        "commits": 2,
-        "lines": 208,
+        "commits": 3,
+        "lines": 212,
         "path": "packages/xrpl/src/account-nfts.test.ts"
       },
       {
@@ -939,8 +944,8 @@
         "path": "packages/xrpl/src/account-nfts.ts"
       },
       {
-        "commits": 4,
-        "lines": 288,
+        "commits": 5,
+        "lines": 292,
         "path": "packages/xrpl/src/check-holder.test.ts"
       },
       {
@@ -964,8 +969,8 @@
         "path": "packages/xrpl/src/issue-release.ts"
       },
       {
-        "commits": 6,
-        "lines": 762,
+        "commits": 7,
+        "lines": 766,
         "path": "packages/xrpl/src/mint.test.ts"
       },
       {
@@ -974,8 +979,8 @@
         "path": "packages/xrpl/src/mint.ts"
       },
       {
-        "commits": 4,
-        "lines": 316,
+        "commits": 5,
+        "lines": 320,
         "path": "packages/xrpl/src/read-nft.test.ts"
       },
       {
@@ -984,8 +989,8 @@
         "path": "packages/xrpl/src/read-nft.ts"
       },
       {
-        "commits": 2,
-        "lines": 250,
+        "commits": 3,
+        "lines": 254,
         "path": "packages/xrpl/src/verify-minter.test.ts"
       },
       {
@@ -994,8 +999,8 @@
         "path": "packages/xrpl/src/verify-minter.ts"
       },
       {
-        "commits": 4,
-        "lines": 222,
+        "commits": 5,
+        "lines": 226,
         "path": "packages/xrpl/src/wallet.test.ts"
       },
       {
@@ -1044,9 +1049,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-05T18:24:59.806Z",
+  "generatedAt": "2026-12-07T22:19:33.687Z",
   "generatedFrom": {
-    "commit": "e28a310941b84de4e0014dd87f1b32d55bca53f9"
+    "commit": "4bc5197defae3256577fad5420a8d44dc5de0114"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -1060,9 +1065,58 @@
     {
       "a": "app/package.json",
       "b": "package-lock.json",
-      "either": 6,
+      "either": 7,
+      "shared": 5,
+      "strength": 0.714286
+    },
+    {
+      "a": "atlas/README.md",
+      "b": "atlas/page.json",
+      "either": 5,
+      "shared": 5,
+      "strength": 1
+    },
+    {
+      "a": "atlas/README.md",
+      "b": "atlas/statistics.json",
+      "either": 5,
+      "shared": 5,
+      "strength": 1
+    },
+    {
+      "a": "atlas/README.md",
+      "b": "atlas/structure.json",
+      "either": 5,
+      "shared": 5,
+      "strength": 1
+    },
+    {
+      "a": "atlas/page.json",
+      "b": "atlas/statistics.json",
+      "either": 5,
+      "shared": 5,
+      "strength": 1
+    },
+    {
+      "a": "atlas/page.json",
+      "b": "atlas/structure.json",
+      "either": 5,
+      "shared": 5,
+      "strength": 1
+    },
+    {
+      "a": "atlas/statistics.json",
+      "b": "atlas/structure.json",
+      "either": 5,
+      "shared": 5,
+      "strength": 1
+    },
+    {
+      "a": "package-lock.json",
+      "b": "package.json",
+      "either": 8,
       "shared": 4,
-      "strength": 0.666667
+      "strength": 0.5
     }
   ],
   "parameters": {
@@ -1075,16 +1129,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-01T06:01:44-05:00",
-    "inScopeFiles": 351,
+    "headDate": "2026-12-07T09:44:56-05:00",
+    "inScopeFiles": 356,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 49,
+    "qualifyingCommits": 52,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-06-04T11:01:44.000Z",
+    "since": "2026-06-10T14:44:56.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
