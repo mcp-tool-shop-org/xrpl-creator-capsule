@@ -62,6 +62,7 @@ export function StudioSidebar({ onSwitchToAdvanced }: Props) {
 
   return (
     <nav
+      aria-label="Studio workflow"
       style={{
         width: 200,
         background: "var(--bg-panel)",
@@ -79,6 +80,9 @@ export function StudioSidebar({ onSwitchToAdvanced }: Props) {
         return (
           <button
             key={s.id}
+            type="button"
+            disabled={!enabled}
+            aria-current={active ? "page" : undefined}
             onClick={() => enabled && setActiveStep(s.id)}
             style={{
               display: "flex",
@@ -95,13 +99,13 @@ export function StudioSidebar({ onSwitchToAdvanced }: Props) {
                   : "var(--text-dim)",
               fontSize: 13,
               fontWeight: active ? 600 : 400,
-              cursor: enabled ? "pointer" : "default",
+              cursor: enabled ? "pointer" : "not-allowed",
               textAlign: "left",
               transition: "all 0.15s",
-              opacity: enabled ? 1 : 0.35,
+              opacity: enabled ? 1 : 0.5,
             }}
           >
-            <span style={{ fontSize: 14, width: 20, textAlign: "center" }}>
+            <span aria-hidden="true" style={{ fontSize: 14, width: 20, textAlign: "center" }}>
               {complete ? "\u2713" : s.icon}
             </span>
             {s.label}
@@ -112,6 +116,7 @@ export function StudioSidebar({ onSwitchToAdvanced }: Props) {
       {/* Advanced / Proof mode */}
       <div style={{ marginTop: 8, borderTop: "1px solid var(--border)", paddingTop: 8 }}>
         <button
+          type="button"
           onClick={onSwitchToAdvanced}
           style={{
             display: "flex",
@@ -128,7 +133,7 @@ export function StudioSidebar({ onSwitchToAdvanced }: Props) {
             width: "100%",
           }}
         >
-          <span style={{ fontSize: 14 }}>{"\u2699"}</span>
+          <span aria-hidden="true" style={{ fontSize: 14 }}>{"\u2699"}</span>
           Advanced / Proof
         </button>
       </div>
@@ -147,6 +152,7 @@ export function StudioSidebar({ onSwitchToAdvanced }: Props) {
           />
         ) : (
           <button
+            type="button"
             onClick={() => setConfirmingNewRelease(true)}
             style={{
               display: "flex",
@@ -163,7 +169,7 @@ export function StudioSidebar({ onSwitchToAdvanced }: Props) {
               width: "100%",
             }}
           >
-            <span style={{ fontSize: 14 }}>{"+"}</span>
+            <span aria-hidden="true" style={{ fontSize: 14 }}>{"+"}</span>
             Start a New Release
           </button>
         )}

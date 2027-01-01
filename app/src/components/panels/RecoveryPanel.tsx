@@ -232,10 +232,11 @@ export function RecoveryPanel() {
                 Enter a holder wallet (should pass) and a non-holder wallet (should fail).
               </p>
               <div style={{ marginBottom: 8 }}>
-                <label style={{ fontSize: 11, color: "var(--text-dim)", display: "block", marginBottom: 4 }}>
+                <label htmlFor="recovery-holder-wallet" style={{ fontSize: 11, color: "var(--text-dim)", display: "block", marginBottom: 4 }}>
                   Holder wallet (should be granted)
                 </label>
                 <input
+                  id="recovery-holder-wallet"
                   type="text"
                   placeholder="rHolderAddress..."
                   value={holderAddr}
@@ -244,10 +245,11 @@ export function RecoveryPanel() {
                 />
               </div>
               <div style={{ marginBottom: 12 }}>
-                <label style={{ fontSize: 11, color: "var(--text-dim)", display: "block", marginBottom: 4 }}>
+                <label htmlFor="recovery-nonholder-wallet" style={{ fontSize: 11, color: "var(--text-dim)", display: "block", marginBottom: 4 }}>
                   Non-holder wallet (should be denied)
                 </label>
                 <input
+                  id="recovery-nonholder-wallet"
                   type="text"
                   placeholder="rNonHolderAddress..."
                   value={nonHolderAddr}
@@ -313,7 +315,6 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid var(--border)",
   borderRadius: 6,
   color: "var(--text)",
-  outline: "none",
   boxSizing: "border-box",
 };
 

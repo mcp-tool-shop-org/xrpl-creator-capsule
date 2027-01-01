@@ -92,10 +92,11 @@ export function TestAccessPage() {
         </p>
 
         <div style={{ marginBottom: 16 }}>
-          <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>
+          <label htmlFor="test-access-wallet" style={{ display: "block", fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>
             Wallet address to test
-          </div>
+          </label>
           <input
+            id="test-access-wallet"
             value={walletAddress}
             onChange={(e) => setWalletAddress(e.target.value)}
             placeholder="rWalletAddress..."
@@ -108,7 +109,6 @@ export function TestAccessPage() {
               border: "1px solid var(--border)",
               borderRadius: 6,
               color: "var(--text)",
-              outline: "none",
               boxSizing: "border-box",
             }}
           />
@@ -128,7 +128,7 @@ export function TestAccessPage() {
           />
         </div>
         {testing && (
-          <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8, lineHeight: 1.5 }}>
+          <div role="status" aria-live="polite" style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8, lineHeight: 1.5 }}>
             Checking token ownership on the XRPL network. This verifies whether the wallet
             holds any of the NFTs minted for this release.
           </div>
@@ -180,7 +180,7 @@ export function TestAccessPage() {
           )}
 
           {access.grant.decision === "deny" && (
-            <div style={{ padding: 12, background: "var(--error)" + "10", borderRadius: 6, border: "1px solid var(--error)" + "40" }}>
+            <div style={{ padding: 12, background: "var(--bg-error)", borderRadius: 6, border: "1px solid var(--border-error)" }}>
               <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
                 This wallet does not hold any of the NFTs minted for this release.
                 Only collectors who own one of the {mint.receipt.xrpl.nftTokenIds.length} minted

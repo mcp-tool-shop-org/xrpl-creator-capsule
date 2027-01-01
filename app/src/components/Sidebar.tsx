@@ -24,6 +24,7 @@ export function Sidebar({ activePanel, onSelect }: SidebarProps) {
 
   return (
     <nav
+      aria-label="Advanced panels"
       style={{
         width: 180,
         background: "var(--bg-panel)",
@@ -38,6 +39,8 @@ export function Sidebar({ activePanel, onSelect }: SidebarProps) {
         return (
           <button
             key={p.id}
+            type="button"
+            aria-current={active ? "page" : undefined}
             onClick={() => onSelect(p.id)}
             style={{
               display: "flex",
@@ -57,10 +60,9 @@ export function Sidebar({ activePanel, onSelect }: SidebarProps) {
               cursor: "pointer",
               textAlign: "left",
               transition: "all 0.15s",
-              opacity: p.live ? 1 : 0.5,
             }}
           >
-            <span style={{ fontSize: 16 }}>{p.icon}</span>
+            <span aria-hidden="true" style={{ fontSize: 16 }}>{p.icon}</span>
             {p.label}
           </button>
         );

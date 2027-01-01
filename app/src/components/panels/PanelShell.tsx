@@ -73,12 +73,14 @@ export function PanelShell({ title, status, children }: Props) {
       >
         <h2 style={{ fontSize: 18, fontWeight: 600 }}>{title}</h2>
         <span
+          role="status"
+          aria-live="polite"
           style={{
             fontSize: 11,
             fontWeight: 600,
             padding: "3px 10px",
             borderRadius: 4,
-            background: statusColors[status] + "18",
+            background: `color-mix(in srgb, ${statusColors[status]} 15%, var(--bg-panel))`,
             color: statusColors[status],
             textTransform: "uppercase",
             letterSpacing: "0.5px",
@@ -133,6 +135,7 @@ export function ActionButton({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       disabled={disabled}
       style={{
@@ -145,8 +148,8 @@ export function ActionButton({
         background:
           variant === "primary"
             ? disabled
-              ? "var(--text-dim)"
-              : "var(--accent)"
+              ? "var(--accent-dim)"
+              : "var(--accent-bg)"
             : "transparent",
         color:
           variant === "primary" ? "#fff" : "var(--text-muted)",
@@ -195,8 +198,10 @@ export function ErrorBanner({ message }: { message: string }) {
 
   return (
     <div
+      role="alert"
+      aria-live="assertive"
       style={{
-        background: "var(--error)" + "18",
+        background: "var(--bg-error)",
         border: "1px solid var(--error)",
         borderRadius: 6,
         padding: "10px 14px",
@@ -240,8 +245,10 @@ export function ErrorBanner({ message }: { message: string }) {
 export function CancelBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div
+      role="status"
+      aria-live="polite"
       style={{
-        background: "var(--warning)" + "18",
+        background: "var(--bg-warning)",
         border: "1px solid var(--warning)",
         borderRadius: 6,
         padding: "10px 14px",
@@ -257,6 +264,7 @@ export function CancelBanner({ message, onRetry }: { message: string; onRetry?: 
       <span>{message}</span>
       {onRetry && (
         <button
+          type="button"
           onClick={onRetry}
           style={{
             background: "none",
@@ -264,7 +272,8 @@ export function CancelBanner({ message, onRetry }: { message: string; onRetry?: 
             borderRadius: 4,
             color: "var(--warning)",
             fontSize: 12,
-            padding: "3px 10px",
+            padding: "4px 10px",
+            minHeight: 26,
             cursor: "pointer",
             flexShrink: 0,
           }}
@@ -300,8 +309,10 @@ export function ConfirmBanner({
 }) {
   return (
     <div
+      role="status"
+      aria-live="polite"
       style={{
-        background: "var(--warning)" + "18",
+        background: "var(--bg-warning)",
         border: "1px solid var(--warning)",
         borderRadius: 6,
         padding: "10px 14px",
@@ -313,6 +324,7 @@ export function ConfirmBanner({
       <div style={{ marginBottom: 8 }}>{message}</div>
       <div style={{ display: "flex", gap: 8 }}>
         <button
+          type="button"
           onClick={onConfirm}
           style={{
             background: "none",
@@ -320,21 +332,24 @@ export function ConfirmBanner({
             borderRadius: 4,
             color: "var(--warning)",
             fontSize: 12,
-            padding: "3px 10px",
+            padding: "4px 10px",
+            minHeight: 26,
             cursor: "pointer",
           }}
         >
           {confirmLabel}
         </button>
         <button
+          type="button"
           onClick={onCancel}
           style={{
             background: "none",
             border: "1px solid var(--border)",
             borderRadius: 4,
-            color: "var(--text-dim)",
+            color: "var(--text-muted)",
             fontSize: 12,
-            padding: "3px 10px",
+            padding: "4px 10px",
+            minHeight: 26,
             cursor: "pointer",
           }}
         >
@@ -352,8 +367,10 @@ export function TimeoutBanner({ message, onRetry, onReconcile }: {
 }) {
   return (
     <div
+      role="alert"
+      aria-live="polite"
       style={{
-        background: "var(--warning)" + "18",
+        background: "var(--bg-warning)",
         border: "1px solid var(--warning)",
         borderRadius: 6,
         padding: "10px 14px",
@@ -367,6 +384,7 @@ export function TimeoutBanner({ message, onRetry, onReconcile }: {
         <div style={{ display: "flex", gap: 8 }}>
           {onReconcile && (
             <button
+              type="button"
               onClick={onReconcile}
               style={{
                 background: "none",
@@ -374,7 +392,8 @@ export function TimeoutBanner({ message, onRetry, onReconcile }: {
                 borderRadius: 4,
                 color: "var(--warning)",
                 fontSize: 12,
-                padding: "3px 10px",
+                padding: "4px 10px",
+                minHeight: 26,
                 cursor: "pointer",
               }}
             >
@@ -383,14 +402,16 @@ export function TimeoutBanner({ message, onRetry, onReconcile }: {
           )}
           {onRetry && (
             <button
+              type="button"
               onClick={onRetry}
               style={{
                 background: "none",
                 border: "1px solid var(--border)",
                 borderRadius: 4,
-                color: "var(--text-dim)",
+                color: "var(--text-muted)",
                 fontSize: 12,
-                padding: "3px 10px",
+                padding: "4px 10px",
+                minHeight: 26,
                 cursor: "pointer",
               }}
             >
@@ -423,8 +444,10 @@ export function ReceiptUnsavedBanner({
 }) {
   return (
     <div
+      role="alert"
+      aria-live="assertive"
       style={{
-        background: "var(--warning)" + "18",
+        background: "var(--bg-warning)",
         border: "1px solid var(--warning)",
         borderRadius: 6,
         padding: "10px 14px",
@@ -436,6 +459,7 @@ export function ReceiptUnsavedBanner({
       <div style={{ marginBottom: 8 }}>{message}</div>
       <div style={{ display: "flex", gap: 8 }}>
         <button
+          type="button"
           onClick={onSaveAs}
           style={{
             background: "none",
@@ -443,7 +467,8 @@ export function ReceiptUnsavedBanner({
             borderRadius: 4,
             color: "var(--warning)",
             fontSize: 12,
-            padding: "3px 10px",
+            padding: "4px 10px",
+            minHeight: 26,
             cursor: "pointer",
           }}
         >

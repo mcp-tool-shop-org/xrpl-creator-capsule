@@ -219,18 +219,18 @@ function PolicyForm({
         are needed for payouts, and which assets can be distributed.
       </p>
 
-      <FormField label="Treasury Address">
-        <input value={treasury} onChange={(e) => setTreasury(e.target.value)}
+      <FormField label="Treasury Address" htmlFor="gov-policy-treasury">
+        <input id="gov-policy-treasury" value={treasury} onChange={(e) => setTreasury(e.target.value)}
           placeholder="rTreasuryAddress..." style={inputStyle} />
       </FormField>
 
-      <FormField label="Created By">
-        <input value={createdBy} onChange={(e) => setCreatedBy(e.target.value)}
+      <FormField label="Created By" htmlFor="gov-policy-created-by">
+        <input id="gov-policy-created-by" value={createdBy} onChange={(e) => setCreatedBy(e.target.value)}
           placeholder="Creator name or address" style={inputStyle} />
       </FormField>
 
-      <FormField label={`Approval Threshold (of ${signers.length} signer${signers.length !== 1 ? "s" : ""})`}>
-        <input type="number" min={1} max={signers.length || 1} value={threshold}
+      <FormField label={`Approval Threshold (of ${signers.length} signer${signers.length !== 1 ? "s" : ""})`} htmlFor="gov-policy-threshold">
+        <input id="gov-policy-threshold" type="number" min={1} max={signers.length || 1} value={threshold}
           onChange={(e) => setThreshold(Number(e.target.value))}
           style={{ ...inputStyle, width: 80 }} />
       </FormField>
@@ -240,22 +240,32 @@ function PolicyForm({
         {signers.map((s, i) => (
           <div key={i} style={{ display: "flex", gap: 6, marginBottom: 6, alignItems: "center" }}>
             <input value={s.address} placeholder="rSignerAddress..."
+              aria-label={`Signer ${i + 1} address`}
               onChange={(e) => updateSigner(i, "address", e.target.value)}
               style={{ ...inputStyle, flex: 2 }} />
             <select value={s.role}
+              aria-label={`Signer ${i + 1} role`}
               onChange={(e) => updateSigner(i, "role", e.target.value)}
               style={{ ...inputStyle, flex: 1 }}>
               {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
             <input value={s.label ?? ""} placeholder="Label"
+              aria-label={`Signer ${i + 1} label`}
               onChange={(e) => updateSigner(i, "label", e.target.value)}
               style={{ ...inputStyle, flex: 1 }} />
             {signers.length > 1 && (
-              <button onClick={() => removeSigner(i)} style={removeStyle}>&times;</button>
+              <button
+                type="button"
+                aria-label={`Remove signer ${i + 1}`}
+                onClick={() => removeSigner(i)}
+                style={removeStyle}
+              >
+                &times;
+              </button>
             )}
           </div>
         ))}
-        <button onClick={addSigner} style={addStyle}>+ Add Signer</button>
+        <button type="button" onClick={addSigner} style={addStyle}>+ Add Signer</button>
       </div>
 
       <div style={{ display: "flex", gap: 10 }}>
@@ -357,18 +367,18 @@ function ProposalForm({
         Payout Proposal
       </div>
 
-      <FormField label="Proposal ID">
-        <input value={proposalId} onChange={(e) => setProposalId(e.target.value)}
+      <FormField label="Proposal ID" htmlFor="gov-proposal-id">
+        <input id="gov-proposal-id" value={proposalId} onChange={(e) => setProposalId(e.target.value)}
           style={inputStyle} />
       </FormField>
 
-      <FormField label="Created By">
-        <input value={createdBy} onChange={(e) => setCreatedBy(e.target.value)}
+      <FormField label="Created By" htmlFor="gov-proposal-created-by">
+        <input id="gov-proposal-created-by" value={createdBy} onChange={(e) => setCreatedBy(e.target.value)}
           placeholder="Proposer name or address" style={inputStyle} />
       </FormField>
 
-      <FormField label="Memo (optional)">
-        <input value={memo} onChange={(e) => setMemo(e.target.value)}
+      <FormField label="Memo (optional)" htmlFor="gov-proposal-memo">
+        <input id="gov-proposal-memo" value={memo} onChange={(e) => setMemo(e.target.value)}
           placeholder="Reason for this payout" style={inputStyle} />
       </FormField>
 
@@ -377,12 +387,15 @@ function ProposalForm({
         {outputs.map((o, i) => (
           <div key={i} style={{ display: "flex", gap: 6, marginBottom: 6, alignItems: "center", flexWrap: "wrap" }}>
             <input value={o.address} placeholder="rAddress..."
+              aria-label={`Output ${i + 1} address`}
               onChange={(e) => updateOutput(i, "address", e.target.value)}
               style={{ ...inputStyle, flex: 2, minWidth: 140 }} />
             <input value={o.amount} placeholder="Amount"
+              aria-label={`Output ${i + 1} amount`}
               onChange={(e) => updateOutput(i, "amount", e.target.value)}
               style={{ ...inputStyle, width: 80 }} />
             <select value={o.asset}
+              aria-label={`Output ${i + 1} asset`}
               onChange={(e) => updateOutput(i, "asset", e.target.value)}
               style={{ ...inputStyle, width: 80 }}>
               {policy.payoutPolicy.allowedAssets.map((a) => (
@@ -390,19 +403,28 @@ function ProposalForm({
               ))}
             </select>
             <select value={o.role}
+              aria-label={`Output ${i + 1} role`}
               onChange={(e) => updateOutput(i, "role", e.target.value)}
               style={{ ...inputStyle, width: 100 }}>
               {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
             <input value={o.reason} placeholder="Reason"
+              aria-label={`Output ${i + 1} reason`}
               onChange={(e) => updateOutput(i, "reason", e.target.value)}
               style={{ ...inputStyle, flex: 1, minWidth: 100 }} />
             {outputs.length > 1 && (
-              <button onClick={() => removeOutput(i)} style={removeStyle}>&times;</button>
+              <button
+                type="button"
+                aria-label={`Remove output ${i + 1}`}
+                onClick={() => removeOutput(i)}
+                style={removeStyle}
+              >
+                &times;
+              </button>
             )}
           </div>
         ))}
-        <button onClick={addOutput} style={addStyle}>+ Add Output</button>
+        <button type="button" onClick={addOutput} style={addStyle}>+ Add Output</button>
       </div>
 
       <div style={{ display: "flex", gap: 10 }}>
@@ -507,22 +529,35 @@ function DecisionForm({
         Current: {approvedCount} approved.
       </p>
 
-      <FormField label="Decided By">
-        <input value={decidedBy} onChange={(e) => setDecidedBy(e.target.value)}
+      <FormField label="Decided By" htmlFor="gov-decision-decided-by">
+        <input id="gov-decision-decided-by" value={decidedBy} onChange={(e) => setDecidedBy(e.target.value)}
           placeholder="Decision recorder" style={inputStyle} />
       </FormField>
 
       <div style={{ marginBottom: 12 }}>
         {approvals.map((a, i) => {
           const signer = policy.signerPolicy.signers[i];
+          const signerLabel = a.signerAddress || `signer ${i + 1}`;
           return (
             <div key={i} style={{ marginBottom: 8, padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                 <button
+                  type="button"
+                  aria-pressed={a.approved}
+                  aria-label={`Toggle approval for ${signerLabel}`}
                   onClick={() => toggleApproval(i)}
                   style={{
-                    background: "none", border: "none", cursor: "pointer",
-                    fontSize: 16, color: a.approved ? "var(--success)" : "var(--error)",
+                    background: "none",
+                    border: "1px solid var(--border)",
+                    borderRadius: 4,
+                    cursor: "pointer",
+                    minWidth: 28,
+                    minHeight: 28,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 16,
+                    color: a.approved ? "var(--success)" : "var(--error)",
                   }}
                 >
                   {a.approved ? "\u2713" : "\u2717"}
@@ -539,6 +574,7 @@ function DecisionForm({
               </div>
               <input
                 value={a.note ?? ""}
+                aria-label={`Note for ${signerLabel}`}
                 onChange={(e) => setNote(i, e.target.value)}
                 placeholder="Note (optional)"
                 style={{ ...inputStyle, fontSize: 11 }}
@@ -652,8 +688,8 @@ function ExecutionForm({
         Outputs are pre-filled from the approved proposal.
       </p>
 
-      <FormField label="Executed By">
-        <input value={executedBy} onChange={(e) => setExecutedBy(e.target.value)}
+      <FormField label="Executed By" htmlFor="gov-execution-executed-by">
+        <input id="gov-execution-executed-by" value={executedBy} onChange={(e) => setExecutedBy(e.target.value)}
           placeholder="Executor name or address" style={inputStyle} />
       </FormField>
 
@@ -669,10 +705,14 @@ function ExecutionForm({
         {txHashes.map((h, i) => {
           const trimmed = h.trim();
           const showError = trimmed.length > 0 && !isValidTxHash(h);
+          const errorId = `gov-tx-hash-error-${i}`;
           return (
             <div key={i} style={{ marginBottom: 6 }}>
               <div style={{ display: "flex", gap: 6 }}>
                 <input value={h} placeholder="TX hash..."
+                  aria-label={`Transaction hash ${i + 1}`}
+                  aria-invalid={showError ? true : undefined}
+                  aria-describedby={showError ? errorId : undefined}
                   onChange={(e) => updateTxHash(i, e.target.value)}
                   style={{
                     ...inputStyle,
@@ -681,11 +721,18 @@ function ExecutionForm({
                     borderColor: showError ? "var(--error)" : undefined,
                   }} />
                 {txHashes.length > 1 && (
-                  <button onClick={() => setTxHashes(txHashes.filter((_, idx) => idx !== i))} style={removeStyle}>&times;</button>
+                  <button
+                    type="button"
+                    aria-label={`Remove transaction hash ${i + 1}`}
+                    onClick={() => setTxHashes(txHashes.filter((_, idx) => idx !== i))}
+                    style={removeStyle}
+                  >
+                    &times;
+                  </button>
                 )}
               </div>
               {showError && (
-                <div style={{ fontSize: 11, color: "var(--error)", marginTop: 4 }}>
+                <div id={errorId} role="alert" style={{ fontSize: 11, color: "var(--error)", marginTop: 4 }}>
                   A real XRPL transaction hash is exactly 64 hexadecimal characters (0-9, A-F) —
                   this value doesn&rsquo;t match. Example: 07459A93BFA5817727416FE969F6A4F17E0A9064E37690174DF01E8DC505B698
                 </div>
@@ -693,7 +740,7 @@ function ExecutionForm({
             </div>
           );
         })}
-        <button onClick={addTxHash} style={addStyle}>+ Add TX Hash</button>
+        <button type="button" onClick={addTxHash} style={addStyle}>+ Add TX Hash</button>
       </div>
 
       <div style={{ marginBottom: 12 }}>
@@ -752,10 +799,11 @@ function ExecutionCard({ execution, executionPath }: {
           isn't lost on a reader who could otherwise take "verified" to
           mean the stronger claim. */}
       <div
+        role="note"
         style={{
           fontSize: 11,
           color: "var(--warning)",
-          background: "var(--warning)" + "18",
+          background: "var(--bg-warning)",
           border: "1px solid var(--warning)",
           borderRadius: 6,
           padding: "8px 10px",
@@ -805,10 +853,10 @@ function ExecutionCard({ execution, executionPath }: {
 
 const ROLES: SignerRole[] = ["artist", "producer", "label", "manager", "collaborator", "other"];
 
-function FormField({ label, children }: { label: string; children: React.ReactNode }) {
+function FormField({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 10 }}>
-      <div style={{ fontSize: 11, color: "var(--text-dim)", marginBottom: 4 }}>{label}</div>
+      <label htmlFor={htmlFor} style={{ display: "block", fontSize: 11, color: "var(--text-dim)", marginBottom: 4 }}>{label}</label>
       {children}
     </div>
   );
@@ -823,7 +871,6 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid var(--border)",
   borderRadius: 6,
   color: "var(--text)",
-  outline: "none",
   boxSizing: "border-box",
 };
 
@@ -834,6 +881,11 @@ const removeStyle: React.CSSProperties = {
   color: "var(--text-muted)",
   cursor: "pointer",
   padding: "4px 8px",
+  minWidth: 28,
+  minHeight: 28,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
   fontSize: 14,
 };
 

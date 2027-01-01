@@ -122,17 +122,19 @@ export class ErrorBoundary extends Component<Props, State> {
 
         <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
           <button
+            type="button"
             onClick={this.handleTryAgain}
             style={{
               ...buttonBase,
               border: "none",
-              background: "var(--accent)",
+              background: "var(--accent-bg)",
               color: "#fff",
             }}
           >
             Try Again
           </button>
           <button
+            type="button"
             onClick={this.handleStartFresh}
             style={{
               ...buttonBase,

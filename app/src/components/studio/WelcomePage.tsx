@@ -30,7 +30,7 @@ export function WelcomePage({ onLoadSample, onStartFresh }: Props) {
             fontWeight: 700,
             padding: "2px 6px",
             borderRadius: 3,
-            background: "var(--warning)" + "25",
+            background: "var(--bg-warning)",
             color: "var(--warning)",
             textTransform: "uppercase",
             letterSpacing: "1px",
@@ -61,6 +61,7 @@ export function WelcomePage({ onLoadSample, onStartFresh }: Props) {
         }}>
           {/* Try the demo */}
           <button
+            type="button"
             onClick={onLoadSample}
             style={{
               background: "var(--bg)",
@@ -83,6 +84,7 @@ export function WelcomePage({ onLoadSample, onStartFresh }: Props) {
 
           {/* Start fresh */}
           <button
+            type="button"
             onClick={onStartFresh}
             style={{
               background: "var(--bg)",

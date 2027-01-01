@@ -73,10 +73,11 @@ export function ReviewPage() {
         </HelpText>
 
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>
+          <label htmlFor="review-license-type" style={{ display: "block", fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>
             License terms
-          </div>
+          </label>
           <select
+            id="review-license-type"
             value={draft.licenseType}
             onChange={(e) => {
               const type = e.target.value;
@@ -98,11 +99,12 @@ export function ReviewPage() {
         </div>
 
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>
+          <label htmlFor="review-royalty-percent" style={{ display: "block", fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>
             Creator royalty on resale
-          </div>
+          </label>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <input
+              id="review-royalty-percent"
               type="number"
               min={0}
               max={50}
@@ -203,7 +205,6 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid var(--border)",
   borderRadius: 6,
   color: "var(--text)",
-  outline: "none",
   boxSizing: "border-box",
 };
 
