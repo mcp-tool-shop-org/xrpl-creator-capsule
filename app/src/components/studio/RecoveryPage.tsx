@@ -65,7 +65,7 @@ export function RecoveryPage() {
               disabled={recovery.status === "running"}
             />
             {recovery.status === "running" && (
-              <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8, lineHeight: 1.5 }}>
+              <div role="status" aria-live="polite" style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8, lineHeight: 1.5 }}>
                 Building your recovery bundle. This verifies consistency between your manifest,
                 receipt, and on-chain data. Usually takes a few seconds.
               </div>

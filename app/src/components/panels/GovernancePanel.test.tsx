@@ -188,3 +188,63 @@ describe("GovernancePanel ExecutionCard self-attested notice (F-08116633)", () =
     expect(screen.getByText(/self-attested|not.*(checked|verified).*ledger|has not been checked/i)).toBeInTheDocument();
   });
 });
+
+describe("GovernancePanel accessibility", () => {
+  it("links tx hash validation error via aria-invalid and aria-describedby", () => {
+    mockUseRelease(readyGovernanceState());
+    render(<GovernancePanel />);
+
+    const executedBy = screen.getByLabelText(/executed by/i);
+    expect(executedBy).toBeInTheDocument();
+
+    const txInput = screen.getByLabelText(/transaction hash 1/i);
+    expect(txInput).not.toHaveAttribute("aria-invalid");
+
+    fireEvent.change(txInput, { target: { value: "bad-hash" } });
+    expect(txInput).toHaveAttribute("aria-invalid", "true");
+    const describedBy = txInput.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    const alertEl = document.getElementById(describedBy!);
+    expect(alertEl).toHaveAttribute("role", "alert");
+    expect(alertEl).toHaveTextContent(/64 hexadecimal characters/i);
+  });
+
+  it("provides >= 24px accessible vote toggle and labeled decision controls", () => {
+    mockUseRelease(readyGovernanceState({ decisionStatus: "empty", decisionPath: null, decision: null }));
+    render(<GovernancePanel />);
+
+    expect(screen.getByLabelText(/decided by/i)).toBeInTheDocument();
+    const toggleBtn = screen.getByRole("button", { name: /toggle approval for/i });
+    expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
+    expect(parseInt(toggleBtn.style.minWidth, 10)).toBeGreaterThanOrEqual(24);
+    expect(parseInt(toggleBtn.style.minHeight, 10)).toBeGreaterThanOrEqual(24);
+
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByLabelText(/note for/i)).toBeInTheDocument();
+  });
+
+  it("labels policy form fields and repeated signer row controls", () => {
+    mockUseRelease(
+      readyGovernanceState({
+        policyStatus: "empty",
+        policyPath: null,
+        policy: null,
+        proposalStatus: "empty",
+        proposalPath: null,
+        proposal: null,
+        decisionStatus: "empty",
+        decisionPath: null,
+        decision: null,
+      })
+    );
+    render(<GovernancePanel />);
+
+    expect(screen.getByLabelText(/treasury address/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/created by/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/approval threshold/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/signer 1 address/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/signer 1 role/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/signer 1 label/i)).toBeInTheDocument();
+  });
+});

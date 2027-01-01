@@ -134,6 +134,7 @@ function WalletInput({
     <div style={{ display: "flex", gap: 10 }}>
       <input
         type="text"
+        aria-label="Wallet address"
         placeholder="rWalletAddress..."
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -149,7 +150,6 @@ function WalletInput({
           border: "1px solid var(--border)",
           borderRadius: 6,
           color: "var(--text)",
-          outline: "none",
         }}
       />
       <ActionButton

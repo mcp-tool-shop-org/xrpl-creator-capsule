@@ -72,4 +72,20 @@ describe("TitleBar Report button", () => {
     });
     expect(button).toHaveTextContent(/report/i);
   });
+
+  it("meets >= 24px target size on title bar buttons and exposes status live region on export success", async () => {
+    vi.spyOn(bundleModule, "exportSupportBundle").mockResolvedValue("/home/me/capsule-support-456.json");
+
+    render(<TitleBar mode="studio" onToggleMode={() => {}} />);
+    const reportBtn = screen.getByRole("button", { name: /report/i });
+    const modeBtn = screen.getByRole("button", { name: /advanced/i });
+
+    expect(parseInt(reportBtn.style.minHeight, 10)).toBeGreaterThanOrEqual(24);
+    expect(parseInt(modeBtn.style.minHeight, 10)).toBeGreaterThanOrEqual(24);
+
+    fireEvent.click(reportBtn);
+    const statusBanner = await screen.findByRole("status");
+    expect(statusBanner).toHaveTextContent(/capsule-support-456\.json/);
+    expect(statusBanner.style.background).toBe("var(--bg-success)");
+  });
 });

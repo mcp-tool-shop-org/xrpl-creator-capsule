@@ -102,4 +102,52 @@ describe("CloseWarningGate", () => {
 
     await waitFor(() => expect(unlisten).toHaveBeenCalledTimes(1));
   });
+
+  it("exposes alertdialog semantics, focuses Wait on open, traps Tab, and closes on Escape with focus restoration", async () => {
+    const confirmSpy = vi.spyOn(engineModule, "confirmCloseAndExit").mockResolvedValue(undefined);
+    let handler: (() => void) | undefined;
+    mockListen.mockImplementation(async (_event, cb) => {
+      handler = () => cb({ event: "bridge-worker-close-warning", id: 1, payload: undefined });
+      return () => {};
+    });
+
+    render(
+      <>
+        <button type="button">Background Trigger</button>
+        <CloseWarningGate />
+      </>
+    );
+
+    const trigger = screen.getByRole("button", { name: "Background Trigger" });
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    await waitFor(() => expect(handler).toBeDefined());
+    act(() => { handler!(); });
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveAttribute("aria-labelledby", "close-warning-title");
+    expect(dialog).toHaveAttribute("aria-describedby", "close-warning-description");
+    expect(document.getElementById("close-warning-title")).toHaveTextContent(/operation in progress/i);
+    expect(document.getElementById("close-warning-description")).toHaveTextContent(/still communicating with the xrpl bridge/i);
+
+    const waitBtn = screen.getByRole("button", { name: /wait/i });
+    const closeBtn = screen.getByRole("button", { name: /close anyway/i });
+    expect(document.activeElement).toBe(waitBtn);
+
+    // Tab from last button wraps to first button
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(closeBtn);
+
+    // Shift+Tab from first button wraps to last button
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(waitBtn);
+
+    // Escape dismisses without exiting and restores prior focus
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(trigger);
+  });
 });

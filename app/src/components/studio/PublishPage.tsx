@@ -457,33 +457,35 @@ export function PublishPage() {
       {/* Publishing progress */}
       {(phase === "wallets" || phase === "building" || phase === "minting") && (
         <ArtifactCard>
-          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, color: "var(--text)" }}>
-            Publishing your release...
-          </div>
-          <ProgressStep
-            label="Loading wallet credentials"
-            sublabel="Securely loading your signing keys"
-            active={phase === "wallets"}
-            done={phase !== "wallets"}
-          />
-          <ProgressStep
-            label="Building release manifest"
-            sublabel="Converting your release into a canonical artifact"
-            active={phase === "building"}
-            done={phase === "minting"}
-          />
-          <ProgressStep
-            label="Minting on XRPL Testnet"
-            sublabel="Submitting your release to the ledger — this may take a moment"
-            active={phase === "minting"}
-            done={false}
-          />
-          {phase === "minting" && (
-            <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 12, lineHeight: 1.5 }}>
-              Your release is being submitted to the XRPL network. This typically takes 10-30 seconds.
-              Do not close the app — the transaction is in progress.
+          <div role="status" aria-live="polite" aria-atomic="true">
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, color: "var(--text)" }}>
+              Publishing your release...
             </div>
-          )}
+            <ProgressStep
+              label="Loading wallet credentials"
+              sublabel="Securely loading your signing keys"
+              active={phase === "wallets"}
+              done={phase !== "wallets"}
+            />
+            <ProgressStep
+              label="Building release manifest"
+              sublabel="Converting your release into a canonical artifact"
+              active={phase === "building"}
+              done={phase === "minting"}
+            />
+            <ProgressStep
+              label="Minting on XRPL Testnet"
+              sublabel="Submitting your release to the ledger — this may take a moment"
+              active={phase === "minting"}
+              done={false}
+            />
+            {phase === "minting" && (
+              <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 12, lineHeight: 1.5 }}>
+                Your release is being submitted to the XRPL network. This typically takes 10-30 seconds.
+                Do not close the app — the transaction is in progress.
+              </div>
+            )}
+          </div>
         </ArtifactCard>
       )}
 

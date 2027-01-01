@@ -80,12 +80,14 @@ export function CollectorBenefitPage() {
             return (
               <button
                 key={t.kind}
+                type="button"
+                aria-pressed={selected}
                 onClick={() => updateDraft({ benefitKind: t.kind })}
                 style={{
                   padding: 14,
                   border: selected ? "2px solid var(--accent)" : "1px solid var(--border)",
                   borderRadius: 8,
-                  background: selected ? "var(--accent)" + "12" : "var(--bg)",
+                  background: selected ? "var(--bg-accent)" : "var(--bg)",
                   cursor: "pointer",
                   textAlign: "left",
                   transition: "all 0.15s",
@@ -106,15 +108,19 @@ export function CollectorBenefitPage() {
 
       {/* Benefit details */}
       <ArtifactCard>
-        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6, color: "var(--text)" }}>
+        <label
+          htmlFor="collector-benefit-description"
+          style={{ display: "block", fontSize: 14, fontWeight: 600, marginBottom: 6, color: "var(--text)" }}
+        >
           Describe the benefit
-        </div>
+        </label>
         <p style={{ color: "var(--text-muted)", fontSize: 12, marginBottom: 12, lineHeight: 1.5 }}>
           Tell collectors exactly what they're getting. Be specific — "3 bonus
           tracks from the studio sessions" is better than "bonus content."
         </p>
 
         <textarea
+          id="collector-benefit-description"
           value={draft.benefitDescription}
           onChange={(e) => updateDraft({ benefitDescription: e.target.value })}
           placeholder={placeholderFor(draft.benefitKind)}
@@ -126,7 +132,6 @@ export function CollectorBenefitPage() {
             border: "1px solid var(--border)",
             borderRadius: 6,
             color: "var(--text)",
-            outline: "none",
             boxSizing: "border-box",
             minHeight: 80,
             resize: "vertical",
@@ -148,6 +153,7 @@ export function CollectorBenefitPage() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <button
+            type="button"
             onClick={pickBenefitContent}
             style={{
               padding: "8px 16px",

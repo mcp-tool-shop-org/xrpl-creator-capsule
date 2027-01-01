@@ -58,8 +58,9 @@ export function CreateReleasePage() {
           collectors see first.
         </HelpText>
 
-        <Field label="Release title">
+        <Field label="Release title" htmlFor="create-release-title">
           <input
+            id="create-release-title"
             value={draft.title}
             onChange={(e) => updateDraft({ title: e.target.value })}
             placeholder="My Amazing Album"
@@ -67,8 +68,9 @@ export function CreateReleasePage() {
           />
         </Field>
 
-        <Field label="Artist name">
+        <Field label="Artist name" htmlFor="create-release-artist">
           <input
+            id="create-release-artist"
             value={draft.artist}
             onChange={(e) => updateDraft({ artist: e.target.value })}
             placeholder="Your name or project name"
@@ -76,8 +78,9 @@ export function CreateReleasePage() {
           />
         </Field>
 
-        <Field label="Description (optional)">
+        <Field label="Description (optional)" htmlFor="create-release-description">
           <textarea
+            id="create-release-description"
             value={draft.description}
             onChange={(e) => updateDraft({ description: e.target.value })}
             placeholder="A few words about this release..."
@@ -85,9 +88,10 @@ export function CreateReleasePage() {
           />
         </Field>
 
-        <Field label="How many editions?">
+        <Field label="How many editions?" htmlFor="create-release-editions">
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <input
+              id="create-release-editions"
               type="number"
               min={1}
               max={10000}
@@ -140,6 +144,7 @@ export function CreateReleasePage() {
             {draft.collaborators.map((c, i) => (
               <CollaboratorRow
                 key={i}
+                index={i}
                 collaborator={c}
                 onChange={(partial) => updateCollaborator(i, partial)}
                 onRemove={() => removeCollaborator(i)}
@@ -148,13 +153,14 @@ export function CreateReleasePage() {
           </div>
         )}
 
-        <button onClick={addCollaborator} style={addStyle}>
+        <button type="button" onClick={addCollaborator} style={addStyle}>
           + Add collaborator
         </button>
 
         {draft.collaborators.length > 0 && (
-          <Field label="Treasury address (where funds are held)">
+          <Field label="Treasury address (where funds are held)" htmlFor="create-release-treasury">
             <input
+              id="create-release-treasury"
               value={draft.treasuryAddress}
               onChange={(e) => updateDraft({ treasuryAddress: e.target.value })}
               placeholder="rTreasuryAddress..."
@@ -201,10 +207,10 @@ function HelpText({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 14 }}>
-      <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>{label}</div>
+      <label htmlFor={htmlFor} style={{ display: "block", fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>{label}</label>
       {children}
     </div>
   );
@@ -219,6 +225,7 @@ function FileRow({ label, path, onPick, hint }: {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
       <button
+        type="button"
         onClick={onPick}
         style={{
           padding: "8px 16px",
@@ -245,21 +252,25 @@ function FileRow({ label, path, onPick, hint }: {
   );
 }
 
-function CollaboratorRow({ collaborator, onChange, onRemove }: {
+function CollaboratorRow({ index, collaborator, onChange, onRemove }: {
+  index: number;
   collaborator: StudioCollaborator;
   onChange: (partial: Partial<StudioCollaborator>) => void;
   onRemove: () => void;
 }) {
+  const n = index + 1;
   return (
     <div style={{ display: "flex", gap: 6, marginBottom: 8, alignItems: "center", flexWrap: "wrap" }}>
       <input
         value={collaborator.name}
         placeholder="Name"
+        aria-label={`Collaborator ${n} name`}
         onChange={(e) => onChange({ name: e.target.value })}
         style={{ ...inputStyle, flex: 1, minWidth: 100 }}
       />
       <select
         value={collaborator.role}
+        aria-label={`Collaborator ${n} role`}
         onChange={(e) => onChange({ role: e.target.value as SignerRole })}
         style={{ ...inputStyle, width: 110 }}
       >
@@ -268,6 +279,7 @@ function CollaboratorRow({ collaborator, onChange, onRemove }: {
       <input
         value={collaborator.address}
         placeholder="rWalletAddress..."
+        aria-label={`Collaborator ${n} wallet address`}
         onChange={(e) => onChange({ address: e.target.value })}
         style={{ ...inputStyle, flex: 2, minWidth: 140 }}
       />
@@ -276,11 +288,19 @@ function CollaboratorRow({ collaborator, onChange, onRemove }: {
         min={0}
         max={100}
         value={collaborator.splitPercent}
+        aria-label={`Collaborator ${n} split percentage`}
         onChange={(e) => onChange({ splitPercent: Number(e.target.value) })}
         placeholder="%"
         style={{ ...inputStyle, width: 60 }}
       />
-      <button onClick={onRemove} style={removeStyle}>&times;</button>
+      <button
+        type="button"
+        aria-label={`Remove collaborator ${n}`}
+        onClick={onRemove}
+        style={removeStyle}
+      >
+        &times;
+      </button>
     </div>
   );
 }
@@ -293,7 +313,6 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid var(--border)",
   borderRadius: 6,
   color: "var(--text)",
-  outline: "none",
   boxSizing: "border-box",
 };
 
@@ -316,5 +335,10 @@ const removeStyle: React.CSSProperties = {
   color: "var(--text-muted)",
   cursor: "pointer",
   padding: "4px 8px",
+  minWidth: 28,
+  minHeight: 28,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
   fontSize: 14,
 };
