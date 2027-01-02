@@ -1,11 +1,8 @@
-import { Ajv } from "ajv";
-import { addFormats } from "./ajv-formats-interop.js";
+import { createLazyValidator } from "./ajv-formats-interop.js";
 import { releaseManifestSchema } from "./schema.js";
 import type { ReleaseManifest } from "./manifest.js";
 
-const ajv = new Ajv({ allErrors: true });
-addFormats(ajv);
-const compiledValidator = ajv.compile<ReleaseManifest>(releaseManifestSchema);
+const getValidator = createLazyValidator<ReleaseManifest>(releaseManifestSchema);
 
 export interface ValidationResult {
   valid: boolean;
@@ -14,6 +11,7 @@ export interface ValidationResult {
 
 /** Validate a Release Manifest against the canonical schema. */
 export function validateManifest(manifest: unknown): ValidationResult {
+  const compiledValidator = getValidator();
   const valid = compiledValidator(manifest);
   if (valid) {
     return { valid: true, errors: [] };

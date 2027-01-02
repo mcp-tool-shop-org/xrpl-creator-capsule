@@ -1,5 +1,4 @@
-import { Ajv } from "ajv";
-import { addFormats } from "./ajv-formats-interop.js";
+import { createLazyValidator } from "./ajv-formats-interop.js";
 import { accessPolicySchema } from "./access-policy-schema.js";
 import type { AccessPolicy } from "./access-policy.js";
 import type { ValidationResult } from "./validate.js";
@@ -7,12 +6,11 @@ import type { ReleaseManifest } from "./manifest.js";
 import type { IssuanceReceipt } from "./receipt.js";
 import { computeManifestId } from "./hash.js";
 
-const ajv = new Ajv({ allErrors: true });
-addFormats(ajv);
-const compiledValidator = ajv.compile<AccessPolicy>(accessPolicySchema);
+const getValidator = createLazyValidator<AccessPolicy>(accessPolicySchema);
 
 /** Validate an AccessPolicy against its schema. */
 export function validateAccessPolicy(policy: unknown): ValidationResult {
+  const compiledValidator = getValidator();
   const valid = compiledValidator(policy);
   if (valid) return { valid: true, errors: [] };
   const errors = (compiledValidator.errors ?? []).map(

@@ -1,17 +1,15 @@
-import { Ajv } from "ajv";
-import { addFormats } from "./ajv-formats-interop.js";
+import { createLazyValidator } from "./ajv-formats-interop.js";
 import { createHash } from "node:crypto";
 import { sortKeysDeep } from "./hash.js";
 import { issuanceReceiptSchema } from "./receipt-schema.js";
 import type { IssuanceReceipt } from "./receipt.js";
 import type { ValidationResult } from "./validate.js";
 
-const ajv = new Ajv({ allErrors: true });
-addFormats(ajv);
-const compiledValidator = ajv.compile<IssuanceReceipt>(issuanceReceiptSchema);
+const getValidator = createLazyValidator<IssuanceReceipt>(issuanceReceiptSchema);
 
 /** Validate an Issuance Receipt against the canonical schema. */
 export function validateReceipt(receipt: unknown): ValidationResult {
+  const compiledValidator = getValidator();
   const valid = compiledValidator(receipt);
   if (valid) {
     return { valid: true, errors: [] };

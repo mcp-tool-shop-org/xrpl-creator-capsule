@@ -1,17 +1,15 @@
-import { Ajv } from "ajv";
-import { addFormats } from "./ajv-formats-interop.js";
+import { createLazyValidator } from "./ajv-formats-interop.js";
 import { createHash } from "node:crypto";
 import { accessGrantReceiptSchema } from "./access-grant-schema.js";
 import type { AccessGrantReceipt } from "./access-grant.js";
 import type { ValidationResult } from "./validate.js";
 import { sortKeysDeep } from "./hash.js";
 
-const ajv = new Ajv({ allErrors: true });
-addFormats(ajv);
-const compiledValidator = ajv.compile<AccessGrantReceipt>(accessGrantReceiptSchema);
+const getValidator = createLazyValidator<AccessGrantReceipt>(accessGrantReceiptSchema);
 
 /** Validate an AccessGrantReceipt against its schema. */
 export function validateAccessGrant(grant: unknown): ValidationResult {
+  const compiledValidator = getValidator();
   const valid = compiledValidator(grant);
   if (valid) return { valid: true, errors: [] };
   const errors = (compiledValidator.errors ?? []).map(
