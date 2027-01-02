@@ -1,5 +1,4 @@
-import { Ajv } from "ajv";
-import { addFormats } from "./ajv-formats-interop.js";
+import { createLazyValidator } from "./ajv-formats-interop.js";
 import { createHash } from "node:crypto";
 import { recoveryBundleSchema } from "./recovery-bundle-schema.js";
 import type { RecoveryBundle } from "./recovery-bundle.js";
@@ -10,12 +9,11 @@ import type { ValidationResult } from "./validate.js";
 import { computeManifestId, computeRevisionHash, sortKeysDeep } from "./hash.js";
 import { computeReceiptHash } from "./receipt-validate.js";
 
-const ajv = new Ajv({ allErrors: true });
-addFormats(ajv);
-const compiledValidator = ajv.compile<RecoveryBundle>(recoveryBundleSchema);
+const getValidator = createLazyValidator<RecoveryBundle>(recoveryBundleSchema);
 
 /** Validate a RecoveryBundle against its schema. */
 export function validateRecoveryBundle(bundle: unknown): ValidationResult {
+  const compiledValidator = getValidator();
   const valid = compiledValidator(bundle);
   if (valid) return { valid: true, errors: [] };
   const errors = (compiledValidator.errors ?? []).map(

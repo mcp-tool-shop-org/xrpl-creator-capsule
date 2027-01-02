@@ -4,8 +4,7 @@
  * four governance contracts.
  */
 
-import { Ajv } from "ajv";
-import { addFormats } from "./ajv-formats-interop.js";
+import { createLazyValidator } from "./ajv-formats-interop.js";
 import { createHash } from "node:crypto";
 import { sortKeysDeep } from "./hash.js";
 
@@ -20,13 +19,10 @@ import type { PayoutDecisionReceipt } from "./payout-decision.js";
 import type { PayoutExecutionReceipt } from "./payout-execution.js";
 import type { ValidationResult } from "./validate.js";
 
-const ajv = new Ajv({ allErrors: true });
-addFormats(ajv);
-
-const validatePolicySchema = ajv.compile<GovernancePolicy>(governancePolicySchema);
-const validateProposalSchema = ajv.compile<PayoutProposal>(payoutProposalSchema);
-const validateDecisionSchema = ajv.compile<PayoutDecisionReceipt>(payoutDecisionReceiptSchema);
-const validateExecutionSchema = ajv.compile<PayoutExecutionReceipt>(payoutExecutionReceiptSchema);
+const getPolicyValidator = createLazyValidator<GovernancePolicy>(governancePolicySchema);
+const getProposalValidator = createLazyValidator<PayoutProposal>(payoutProposalSchema);
+const getDecisionValidator = createLazyValidator<PayoutDecisionReceipt>(payoutDecisionReceiptSchema);
+const getExecutionValidator = createLazyValidator<PayoutExecutionReceipt>(payoutExecutionReceiptSchema);
 
 function schemaResult(validator: { errors?: Array<{ instancePath: string; message?: string }> | null }, valid: boolean): ValidationResult {
   if (valid) return { valid: true, errors: [] };
@@ -79,19 +75,23 @@ export function stampExecutionHash(execution: PayoutExecutionReceipt): PayoutExe
 // ── Schema validation ─────────────────────────────────────────────
 
 export function validateGovernancePolicy(policy: unknown): ValidationResult {
-  return schemaResult(validatePolicySchema, validatePolicySchema(policy));
+  const validator = getPolicyValidator();
+  return schemaResult(validator, validator(policy));
 }
 
 export function validatePayoutProposal(proposal: unknown): ValidationResult {
-  return schemaResult(validateProposalSchema, validateProposalSchema(proposal));
+  const validator = getProposalValidator();
+  return schemaResult(validator, validator(proposal));
 }
 
 export function validatePayoutDecision(decision: unknown): ValidationResult {
-  return schemaResult(validateDecisionSchema, validateDecisionSchema(decision));
+  const validator = getDecisionValidator();
+  return schemaResult(validator, validator(decision));
 }
 
 export function validatePayoutExecution(execution: unknown): ValidationResult {
-  return schemaResult(validateExecutionSchema, validateExecutionSchema(execution));
+  const validator = getExecutionValidator();
+  return schemaResult(validator, validator(execution));
 }
 
 // ── Structural invariants ─────────────────────────────────────────

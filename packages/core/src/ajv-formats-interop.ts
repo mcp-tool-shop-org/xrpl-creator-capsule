@@ -24,6 +24,7 @@
  * directly, so this is the one place that needs to change if ajv-formats
  * or the module resolution setup changes.
  */
+import { Ajv, type ValidateFunction } from "ajv";
 import addFormatsImport from "ajv-formats";
 import type { FormatsPlugin } from "ajv-formats";
 
@@ -32,3 +33,37 @@ const resolved =
   (addFormatsImport as unknown as FormatsPlugin);
 
 export const addFormats: FormatsPlugin = resolved;
+
+let sharedAjv: Ajv | null = null;
+
+/**
+ * Return the process-wide shared Ajv instance (created lazily on first use).
+ * Avoids eagerly creating 6 separate Ajv instances and registering ajv-formats
+ * 6 times on every cold import of @capsule/core.
+ */
+export function getSharedAjv(): Ajv {
+  if (!sharedAjv) {
+    sharedAjv = new Ajv({ allErrors: true });
+    addFormats(sharedAjv);
+  }
+  return sharedAjv;
+}
+
+/** Whether the shared Ajv instance has been initialized (used by cold-import tests). */
+export function isSharedAjvInitialized(): boolean {
+  return sharedAjv !== null;
+}
+
+/**
+ * Create a lazily compiled schema validator backed by the shared Ajv instance.
+ * Compilation runs once on first invocation rather than at module import time.
+ */
+export function createLazyValidator<T>(schema: object): () => ValidateFunction<T> {
+  let compiled: ValidateFunction<T> | null = null;
+  return () => {
+    if (!compiled) {
+      compiled = getSharedAjv().compile<T>(schema);
+    }
+    return compiled;
+  };
+}
