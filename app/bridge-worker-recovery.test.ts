@@ -33,13 +33,13 @@ import {
 
 vi.mock("@capsule/xrpl", () => ({
   verifyAuthorizedMinter: vi.fn(),
-  readNftFromLedger: vi.fn(),
+  readNftsFromLedger: vi.fn(),
 }));
 
 import { dispatch } from "./bridge-worker-commands";
-import { verifyAuthorizedMinter, readNftFromLedger } from "@capsule/xrpl";
+import { verifyAuthorizedMinter, readNftsFromLedger } from "@capsule/xrpl";
 const mockVerifyMinter = vi.mocked(verifyAuthorizedMinter);
-const mockReadNft = vi.mocked(readNftFromLedger);
+const mockReadNfts = vi.mocked(readNftsFromLedger);
 
 const ISSUER = "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh";
 const OPERATOR = "rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe";
@@ -130,14 +130,21 @@ describe("bridge-worker dispatch: recovery handlers", () => {
       expectedOperator: OPERATOR,
       actualMinter: OPERATOR,
     });
-    mockReadNft.mockResolvedValue({
-      nftTokenId: TOKEN,
-      issuer: ISSUER,
-      uri: "deadbeef",
-      flags: 8,
-      transferFee: 5000,
-      taxon: 0,
-    });
+    mockReadNfts.mockResolvedValue(
+      new Map([
+        [
+          TOKEN,
+          {
+            nftTokenId: TOKEN,
+            issuer: ISSUER,
+            uri: "deadbeef",
+            flags: 8,
+            transferFee: 5000,
+            taxon: 0,
+          },
+        ],
+      ])
+    );
   });
 
   afterEach(async () => {
@@ -314,32 +321,25 @@ describe("bridge-worker dispatch: recovery handlers", () => {
       await writeFile(manifestPath, JSON.stringify(manifest), "utf-8");
       await writeFile(receiptPath, JSON.stringify(receipt), "utf-8");
 
-      // TOKEN_B ("edition 2") was never actually minted — absent from the
-      // ledger under either account. The per-edition loop must surface
-      // this instead of only checking edition 1.
-      mockReadNft.mockImplementation(async (_account: string, tokenId: string) => {
-        if (tokenId === TOKEN_B) return null;
-        return { nftTokenId: tokenId, issuer: ISSUER, uri: "deadbeef", flags: 8, transferFee: 5000, taxon: 0 };
-      });
+      mockReadNfts.mockResolvedValueOnce(
+        new Map([
+          [TOKEN_A, { nftTokenId: TOKEN_A, issuer: ISSUER, uri: "deadbeef", flags: 8, transferFee: 5000, taxon: 0 }],
+          [TOKEN_C, { nftTokenId: TOKEN_C, issuer: ISSUER, uri: "deadbeef", flags: 8, transferFee: 5000, taxon: 0 }],
+        ])
+      );
 
       const result = (await dispatch({
         command: "recover_release",
         params: { manifestPath, receiptPath },
       })) as { chainChecks: Array<{ name: string; passed: boolean; detail: string }>; allPassed: boolean };
 
-      // Fixed behavior: the fabricated edition 2 sinks allPassed, even
-      // though edition 1 (checked first) is genuine.
       expect(result.allPassed).toBe(false);
       const existsCheck = result.chainChecks.find((c) => c.name === "chain-nft-exists");
       expect(existsCheck?.passed).toBe(false);
       expect(existsCheck?.detail).toContain("2/3");
 
-      // Proves it structurally: every edition is actually queried against
-      // the ledger now, not just edition 1.
-      const checkedTokenIds = mockReadNft.mock.calls.map((call) => call[1]);
-      expect(checkedTokenIds).toContain(TOKEN_A);
-      expect(checkedTokenIds).toContain(TOKEN_B);
-      expect(checkedTokenIds).toContain(TOKEN_C);
+      expect(mockReadNfts).toHaveBeenCalledTimes(1);
+      expect(mockReadNfts).toHaveBeenCalledWith([OPERATOR, ISSUER], [TOKEN_A, TOKEN_B, TOKEN_C], "testnet");
     });
 
     it("reports allPassed:true with all 3 editions confirmed when every edition is genuine", async () => {
@@ -354,16 +354,13 @@ describe("bridge-worker dispatch: recovery handlers", () => {
       await writeFile(manifestPath, JSON.stringify(manifest), "utf-8");
       await writeFile(receiptPath, JSON.stringify(receipt), "utf-8");
 
-      // All three editions genuinely exist on-chain under the operator
-      // account.
-      mockReadNft.mockImplementation(async (_account: string, tokenId: string) => ({
-        nftTokenId: tokenId,
-        issuer: ISSUER,
-        uri: "deadbeef",
-        flags: 8,
-        transferFee: 5000,
-        taxon: 0,
-      }));
+      mockReadNfts.mockResolvedValueOnce(
+        new Map([
+          [TOKEN_A, { nftTokenId: TOKEN_A, issuer: ISSUER, uri: "deadbeef", flags: 8, transferFee: 5000, taxon: 0 }],
+          [TOKEN_B, { nftTokenId: TOKEN_B, issuer: ISSUER, uri: "deadbeef", flags: 8, transferFee: 5000, taxon: 0 }],
+          [TOKEN_C, { nftTokenId: TOKEN_C, issuer: ISSUER, uri: "deadbeef", flags: 8, transferFee: 5000, taxon: 0 }],
+        ])
+      );
 
       const result = (await dispatch({
         command: "recover_release",
@@ -374,11 +371,7 @@ describe("bridge-worker dispatch: recovery handlers", () => {
       const existsCheck = result.chainChecks.find((c) => c.name === "chain-nft-exists");
       expect(existsCheck?.passed).toBe(true);
       expect(existsCheck?.detail).toContain("3/3");
-
-      const checkedTokenIds = mockReadNft.mock.calls.map((call) => call[1]);
-      expect(checkedTokenIds).toContain(TOKEN_A);
-      expect(checkedTokenIds).toContain(TOKEN_B);
-      expect(checkedTokenIds).toContain(TOKEN_C);
+      expect(mockReadNfts).toHaveBeenCalledTimes(1);
     });
   });
 

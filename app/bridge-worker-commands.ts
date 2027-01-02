@@ -26,6 +26,8 @@
  */
 
 import { readFile, writeFile } from "node:fs/promises";
+import { existsSync, realpathSync } from "node:fs";
+import { dirname, isAbsolute, resolve, sep } from "node:path";
 import {
   assertManifest,
   validateManifest,
@@ -72,7 +74,8 @@ import {
   importWalletPair,
   issueRelease,
   verifyAuthorizedMinter,
-  readNftFromLedger,
+  readNftsFromLedger,
+  verifyPayoutOnLedger,
   checkHolder,
   type NetworkId,
 } from "@capsule/xrpl";
@@ -98,9 +101,112 @@ export interface BridgeErr {
 
 export type BridgeResult = BridgeOk | BridgeErr;
 
+// ── Path containment (defense-in-depth with Tauri engine_call) ──────
+
+const READ_PATH_KEYS = new Set([
+  "path",
+  "manifestPath",
+  "walletsPath",
+  "receiptPath",
+  "policyPath",
+  "proposalPath",
+  "decisionPath",
+  "executionPath",
+  "bundlePath",
+]);
+
+const WRITE_PATH_KEYS = new Set(["outputPath"]);
+
+function isPathInsideRoot(candidate: string, root: string): boolean {
+  const normCandidate = process.platform === "win32" ? candidate.toLowerCase() : candidate;
+  const normRoot = process.platform === "win32" ? root.toLowerCase() : root;
+  if (normCandidate === normRoot) return true;
+  const prefix = normRoot.endsWith(sep) ? normRoot : normRoot + sep;
+  return normCandidate.startsWith(prefix);
+}
+
+function resolveNearestRealPath(target: string): string {
+  const abs = resolve(target);
+  if (existsSync(abs)) {
+    return realpathSync(abs);
+  }
+  const suffixParts: string[] = [];
+  let cursor = abs;
+  for (;;) {
+    const parent = dirname(cursor);
+    if (parent === cursor) return abs;
+    const base = cursor.slice(parent.length).replace(/^[/\\]+/, "");
+    suffixParts.unshift(base);
+    cursor = parent;
+    if (existsSync(cursor)) {
+      return resolve(realpathSync(cursor), ...suffixParts);
+    }
+  }
+}
+
+export function assertBridgePathsAllowed(
+  command: string,
+  params: Record<string, unknown>,
+  allowedRootsOverride?: string[]
+): void {
+  let rawRoots = allowedRootsOverride;
+  if (!rawRoots) {
+    const envRoots = process.env.CAPSULE_ALLOWED_ROOTS;
+    if (!envRoots) return;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(envRoots);
+    } catch {
+      throw new Error("Invalid CAPSULE_ALLOWED_ROOTS configuration");
+    }
+    if (!Array.isArray(parsed) || !parsed.every((r) => typeof r === "string")) {
+      throw new Error("CAPSULE_ALLOWED_ROOTS must be a JSON array of directory paths");
+    }
+    rawRoots = parsed;
+  }
+
+  const canonicalRoots = rawRoots
+    .filter((r) => r.length > 0)
+    .map((r) => {
+      const abs = resolve(r);
+      return existsSync(abs) ? realpathSync(abs) : abs;
+    });
+
+  if (canonicalRoots.length === 0) {
+    throw new Error("No allowed directories configured for bridge path access");
+  }
+
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) continue;
+    const isWriteKey =
+      WRITE_PATH_KEYS.has(key) || (command === "mint_release" && key === "receiptPath");
+    const isReadKey = READ_PATH_KEYS.has(key) && !isWriteKey;
+    const looksLikePathKey = /(?:path|file|dir)$/i.test(key);
+    if (!isWriteKey && !isReadKey && !looksLikePathKey) continue;
+
+    if (typeof value !== "string" || value.length === 0) {
+      throw new Error(`Invalid path parameter "${key}": must be a non-empty string`);
+    }
+    if (!isAbsolute(value)) {
+      throw new Error(`Path parameter "${key}" must be absolute: ${value}`);
+    }
+
+    const lexical = resolve(value);
+    const lexicalOk = canonicalRoots.some((root) => isPathInsideRoot(lexical, root));
+    const resolvedReal = resolveNearestRealPath(lexical);
+    const realOk = canonicalRoots.some((root) => isPathInsideRoot(resolvedReal, root));
+    if (!lexicalOk || !realOk) {
+      throw new Error(
+        `Path parameter "${key}" is outside the app's allowed directories: ${value}`
+      );
+    }
+  }
+}
+
 // ── Command dispatch ────────────────────────────────────────────────
 
 export async function dispatch(cmd: BridgeCommand): Promise<unknown> {
+  assertBridgePathsAllowed(cmd.command, cmd.params ?? {});
   switch (cmd.command) {
     case "validate_manifest":
       return validateManifestCmd(cmd.params);
@@ -364,15 +470,23 @@ async function verifyReleaseCmd(
         : `Transfer fee mismatch: receipt ${receipt.xrpl.transferFee}, expected ${expectedFee}`,
   });
 
-  // ── Token count ────────────────────────────────────────────────
+  // ── Token count & uniqueness ───────────────────────────────────
+
+  const uniqueTokenIds = new Set(receipt.xrpl.nftTokenIds);
+  const uniqueTxHashes = new Set(receipt.xrpl.mintTxHashes);
+  const allEditionsUnique =
+    uniqueTokenIds.size === receipt.xrpl.nftTokenIds.length &&
+    uniqueTxHashes.size === receipt.xrpl.mintTxHashes.length;
 
   checks.push({
     name: "edition-count",
-    passed: receipt.xrpl.nftTokenIds.length === manifest.editionSize,
+    passed: uniqueTokenIds.size === manifest.editionSize && allEditionsUnique,
     detail:
-      receipt.xrpl.nftTokenIds.length === manifest.editionSize
-        ? `Edition count matches: ${manifest.editionSize}`
-        : `Edition count mismatch: ${receipt.xrpl.nftTokenIds.length} minted, ${manifest.editionSize} expected`,
+      uniqueTokenIds.size === manifest.editionSize && allEditionsUnique
+        ? `Edition count matches: ${manifest.editionSize} unique edition(s)`
+        : !allEditionsUnique
+          ? `Duplicate NFTokenID or mintTxHash detected (${uniqueTokenIds.size} unique tokens, ${uniqueTxHashes.size} unique txs)`
+          : `Edition count mismatch: ${uniqueTokenIds.size} minted, ${manifest.editionSize} expected`,
   });
 
   // ── Pointer coherence ─────────────────────────────────────────
@@ -429,17 +543,17 @@ async function verifyReleaseCmd(
         : `Minter check failed: ${minterCheck.error}`,
     });
 
-    // Verify EVERY minted edition exists on chain with correct URI — not
-    // just the first. NFTs minted by authorized minter are held by the
-    // minting account (operator), not the issuer. Check operator first,
-    // then issuer, for each token id in the receipt. Ported from
-    // packages/cli/src/commands/verify-release.ts's identical loop (see
-    // that file's comment "Verify every minted edition still exists
-    // on-chain — not just the first") — wave 8 pinned the single-token gap
-    // this closes; wave 9 ports the fix (Director-directed).
+    // Verify EVERY unique minted edition exists on chain with correct URI
+    // using a single batched ledger scan across operator and issuer accounts.
     if (receipt.xrpl.nftTokenIds.length > 0) {
+      const uniqueIds = [...uniqueTokenIds];
       const total = receipt.xrpl.nftTokenIds.length;
       const expectedUri = convertStringToHex(manifest.metadataEndpoint);
+      const onChainById = await readNftsFromLedger(
+        [receipt.operatorAddress, receipt.issuerAddress],
+        uniqueIds,
+        receipt.network
+      );
 
       let existsCount = 0;
       const missingTokenIds: string[] = [];
@@ -447,20 +561,8 @@ async function verifyReleaseCmd(
       let issuerMismatches = 0;
       let feeMismatches = 0;
 
-      for (const tokenId of receipt.xrpl.nftTokenIds) {
-        let nft = await readNftFromLedger(
-          receipt.operatorAddress,
-          tokenId,
-          receipt.network
-        );
-        if (!nft) {
-          nft = await readNftFromLedger(
-            receipt.issuerAddress,
-            tokenId,
-            receipt.network
-          );
-        }
-
+      for (const tokenId of uniqueIds) {
+        const nft = onChainById.get(tokenId);
         if (!nft) {
           missingTokenIds.push(tokenId);
           continue;
@@ -472,7 +574,7 @@ async function verifyReleaseCmd(
         if (nft.transferFee !== receipt.xrpl.transferFee) feeMismatches++;
       }
 
-      const allFound = existsCount === total;
+      const allFound = allEditionsUnique && existsCount === total;
       checks.push({
         name: "chain-nft-exists",
         passed: allFound,
@@ -775,48 +877,42 @@ async function recoverReleaseCmd(
         : `Minter check failed: ${minterCheck.error}`,
     });
 
-    // Verify every minted edition still exists on-chain — not just the
-    // first. A fabricated or stale token id in editions 2..N must not slip
-    // through just because edition 1 checks out. Ported from
-    // packages/cli/src/commands/recover-release.ts's identical loop (see
-    // that file's comment "Verify every minted edition still exists
-    // on-chain — not just the first") — wave 8 pinned the single-token gap
-    // this closes; wave 9 ports the fix (Director-directed).
+    // Verify every unique minted edition still exists on-chain using a single
+    // batched ledger scan across operator and issuer accounts.
     if (receipt.xrpl.nftTokenIds.length > 0) {
+      const uniqueIds = [...new Set(receipt.xrpl.nftTokenIds)];
       const total = receipt.xrpl.nftTokenIds.length;
+      const allUnique =
+        uniqueIds.length === total &&
+        new Set(receipt.xrpl.mintTxHashes).size === receipt.xrpl.mintTxHashes.length;
+      const onChainById = await readNftsFromLedger(
+        [receipt.operatorAddress, receipt.issuerAddress],
+        uniqueIds,
+        receipt.network
+      );
+
       let confirmed = 0;
       const notFound: string[] = [];
 
-      for (const tokenId of receipt.xrpl.nftTokenIds) {
-        let nft = await readNftFromLedger(
-          receipt.operatorAddress,
-          tokenId,
-          receipt.network
-        );
-        if (!nft) {
-          nft = await readNftFromLedger(
-            receipt.issuerAddress,
-            tokenId,
-            receipt.network
-          );
-        }
-
-        if (nft) {
+      for (const tokenId of uniqueIds) {
+        if (onChainById.has(tokenId)) {
           confirmed++;
         } else {
           notFound.push(tokenId);
         }
       }
 
-      const allFound = confirmed === total;
+      const allFound = allUnique && confirmed === total;
       chainChecks.push({
         name: "chain-nft-exists",
         passed: allFound,
         detail: allFound
-          ? `${confirmed}/${total} editions confirmed on ledger`
-          : `${confirmed}/${total} editions confirmed on ledger — missing: ${notFound
-              .map((id) => `${id.slice(0, 16)}...`)
-              .join(", ")}`,
+          ? `${confirmed}/${total} unique editions confirmed on ledger`
+          : !allUnique
+            ? `Duplicate NFTokenID or mintTxHash detected (${uniqueIds.length} unique of ${total})`
+            : `${confirmed}/${total} editions confirmed on ledger — missing: ${notFound
+                .map((id) => `${id.slice(0, 16)}...`)
+                .join(", ")}`,
       });
     }
   } catch (err) {
@@ -1072,46 +1168,57 @@ async function verifyPayoutCmd(
   checks.push({ name: "decision-schema", passed: true, detail: "Payout decision schema valid" });
   checks.push({ name: "execution-schema", passed: true, detail: "Payout execution schema valid" });
 
-  // Hash integrity
-  if (policy.policyHash) {
-    const expected = computePolicyHash(policy);
-    const match = policy.policyHash === expected;
-    checks.push({
-      name: "policy-hash-integrity",
-      passed: match,
-      detail: match ? "Policy hash is valid" : "Policy hash mismatch — may be tampered",
-    });
-  }
+  // Hash integrity — unconditional: missing/omitted hashes MUST fail (never skip)
+  const expectedPolicyHash = computePolicyHash(policy);
+  const policyHashOk = Boolean(policy.policyHash) && policy.policyHash === expectedPolicyHash;
+  checks.push({
+    name: "policy-hash-integrity",
+    passed: policyHashOk,
+    detail: policyHashOk
+      ? "Policy hash is valid"
+      : policy.policyHash
+        ? "Policy hash mismatch — may be tampered"
+        : "Policy hash is missing",
+  });
 
-  if (proposal.proposalHash) {
-    const expected = computeProposalHash(proposal);
-    const match = proposal.proposalHash === expected;
-    checks.push({
-      name: "proposal-hash-integrity",
-      passed: match,
-      detail: match ? "Proposal hash is valid" : "Proposal hash mismatch — may be tampered",
-    });
-  }
+  const expectedProposalHash = computeProposalHash(proposal);
+  const proposalHashOk =
+    Boolean(proposal.proposalHash) && proposal.proposalHash === expectedProposalHash;
+  checks.push({
+    name: "proposal-hash-integrity",
+    passed: proposalHashOk,
+    detail: proposalHashOk
+      ? "Proposal hash is valid"
+      : proposal.proposalHash
+        ? "Proposal hash mismatch — may be tampered"
+        : "Proposal hash is missing",
+  });
 
-  if (decision.decisionHash) {
-    const expected = computeDecisionHash(decision);
-    const match = decision.decisionHash === expected;
-    checks.push({
-      name: "decision-hash-integrity",
-      passed: match,
-      detail: match ? "Decision hash is valid" : "Decision hash mismatch — may be tampered",
-    });
-  }
+  const expectedDecisionHash = computeDecisionHash(decision);
+  const decisionHashOk =
+    Boolean(decision.decisionHash) && decision.decisionHash === expectedDecisionHash;
+  checks.push({
+    name: "decision-hash-integrity",
+    passed: decisionHashOk,
+    detail: decisionHashOk
+      ? "Decision hash is valid"
+      : decision.decisionHash
+        ? "Decision hash mismatch — may be tampered"
+        : "Decision hash is missing",
+  });
 
-  if (execution.executionHash) {
-    const expected = computeExecutionHash(execution);
-    const match = execution.executionHash === expected;
-    checks.push({
-      name: "execution-hash-integrity",
-      passed: match,
-      detail: match ? "Execution hash is valid" : "Execution hash mismatch — may be tampered",
-    });
-  }
+  const expectedExecutionHash = computeExecutionHash(execution);
+  const executionHashOk =
+    Boolean(execution.executionHash) && execution.executionHash === expectedExecutionHash;
+  checks.push({
+    name: "execution-hash-integrity",
+    passed: executionHashOk,
+    detail: executionHashOk
+      ? "Execution hash is valid"
+      : execution.executionHash
+        ? "Execution hash mismatch — may be tampered"
+        : "Execution hash is missing",
+  });
 
   // Cross-contract checks
   const proposalVsPolicy = checkProposalAgainstPolicy(proposal, policy);
@@ -1149,6 +1256,10 @@ async function verifyPayoutCmd(
       ? `Approved (${decision.decision.approvedCount}/${policy.signerPolicy.threshold} threshold)`
       : `Rejected (${decision.decision.approvedCount}/${policy.signerPolicy.threshold} threshold)`,
   });
+
+  // On-ledger chain verification (parity with CLI verify-payout)
+  const chainChecks = await verifyPayoutOnLedger(execution);
+  checks.push(...chainChecks);
 
   const passed = checks.every((c) => c.passed);
   return { passed, checks };

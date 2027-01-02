@@ -39,13 +39,13 @@ import {
 
 vi.mock("@capsule/xrpl", () => ({
   verifyAuthorizedMinter: vi.fn(),
-  readNftFromLedger: vi.fn(),
+  readNftsFromLedger: vi.fn(),
 }));
 
 import { dispatch } from "./bridge-worker-commands";
-import { verifyAuthorizedMinter, readNftFromLedger } from "@capsule/xrpl";
+import { verifyAuthorizedMinter, readNftsFromLedger } from "@capsule/xrpl";
 const mockVerifyMinter = vi.mocked(verifyAuthorizedMinter);
-const mockReadNft = vi.mocked(readNftFromLedger);
+const mockReadNfts = vi.mocked(readNftsFromLedger);
 
 const ISSUER = "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh";
 const OPERATOR = "rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe";
@@ -164,14 +164,21 @@ describe("bridge-worker dispatch: verify_release", () => {
       expectedOperator: OPERATOR,
       actualMinter: OPERATOR,
     });
-    mockReadNft.mockResolvedValue({
-      nftTokenId: TOKEN,
-      issuer: ISSUER,
-      uri: expectedUri,
-      flags: 8,
-      transferFee: Math.round(manifest.transferFeePercent * 1000),
-      taxon: 0,
-    });
+    mockReadNfts.mockResolvedValue(
+      new Map([
+        [
+          TOKEN,
+          {
+            nftTokenId: TOKEN,
+            issuer: ISSUER,
+            uri: expectedUri,
+            flags: 8,
+            transferFee: Math.round(manifest.transferFeePercent * 1000),
+            taxon: 0,
+          },
+        ],
+      ])
+    );
 
     const result = (await dispatch({
       command: "verify_release",
@@ -203,9 +210,9 @@ describe("bridge-worker dispatch: verify_release", () => {
         "chain-nft-transfer-fee",
       ])
     );
-    // Reads the operator account first, per bridge-worker-commands.ts's
-    // fallback order (operator, then issuer only if not found there).
-    expect(mockReadNft).toHaveBeenCalledWith(OPERATOR, TOKEN, "testnet");
+    // Queries operator then issuer in a single batched scan.
+    expect(mockReadNfts).toHaveBeenCalledTimes(1);
+    expect(mockReadNfts).toHaveBeenCalledWith([OPERATOR, ISSUER], [TOKEN], "testnet");
   });
 
   it("fails manifest-id-match (and overall passed:false) when the receipt's manifestId is tampered", async () => {
@@ -220,7 +227,7 @@ describe("bridge-worker dispatch: verify_release", () => {
       expectedOperator: OPERATOR,
       actualMinter: OPERATOR,
     });
-    mockReadNft.mockResolvedValue(null);
+    mockReadNfts.mockResolvedValue(new Map());
 
     const result = (await dispatch({
       command: "verify_release",
@@ -245,7 +252,7 @@ describe("bridge-worker dispatch: verify_release", () => {
       expectedOperator: OPERATOR,
       actualMinter: OPERATOR,
     });
-    mockReadNft.mockResolvedValue(null);
+    mockReadNfts.mockResolvedValue(new Map());
 
     const result = (await dispatch({
       command: "verify_release",
@@ -271,7 +278,7 @@ describe("bridge-worker dispatch: verify_release", () => {
       expectedOperator: OPERATOR,
       actualMinter: OPERATOR,
     });
-    mockReadNft.mockResolvedValue(null);
+    mockReadNfts.mockResolvedValue(new Map());
 
     const result = (await dispatch({
       command: "verify_release",
@@ -294,7 +301,7 @@ describe("bridge-worker dispatch: verify_release", () => {
       expectedOperator: OPERATOR,
       actualMinter: OPERATOR,
     });
-    mockReadNft.mockResolvedValue(null);
+    mockReadNfts.mockResolvedValue(new Map());
 
     const result = (await dispatch({
       command: "verify_release",
@@ -334,17 +341,21 @@ describe("bridge-worker dispatch: verify_release", () => {
       actualMinter: OPERATOR,
     });
     const expectedUri = convertStringToHex(manifest.metadataEndpoint);
-    mockReadNft.mockImplementation(async (account: string) => {
-      if (account === OPERATOR) return null;
-      return {
-        nftTokenId: TOKEN,
-        issuer: ISSUER,
-        uri: expectedUri,
-        flags: 8,
-        transferFee: Math.round(manifest.transferFeePercent * 1000),
-        taxon: 0,
-      };
-    });
+    mockReadNfts.mockResolvedValue(
+      new Map([
+        [
+          TOKEN,
+          {
+            nftTokenId: TOKEN,
+            issuer: ISSUER,
+            uri: expectedUri,
+            flags: 8,
+            transferFee: Math.round(manifest.transferFeePercent * 1000),
+            taxon: 0,
+          },
+        ],
+      ])
+    );
 
     const result = (await dispatch({
       command: "verify_release",
@@ -352,8 +363,7 @@ describe("bridge-worker dispatch: verify_release", () => {
     })) as { passed: boolean; checks: Array<{ name: string; passed: boolean }> };
 
     expect(result.checks.find((c) => c.name === "chain-nft-exists")?.passed).toBe(true);
-    expect(mockReadNft).toHaveBeenCalledWith(OPERATOR, TOKEN, "testnet");
-    expect(mockReadNft).toHaveBeenCalledWith(ISSUER, TOKEN, "testnet");
+    expect(mockReadNfts).toHaveBeenCalledWith([OPERATOR, ISSUER], [TOKEN], "testnet");
   });
 
   it("rejects (dispatch throws) when the receipt file is missing", async () => {
@@ -420,39 +430,25 @@ describe("bridge-worker dispatch: verify_release", () => {
       });
       const expectedUri = convertStringToHex(manifest.metadataEndpoint);
       const expectedFee = Math.round(manifest.transferFeePercent * 1000);
-      // TOKEN_B ("edition 2") was never actually minted on-chain — it does
-      // not exist under either the operator or issuer account. A correct
-      // implementation checking every edition must fail chain-nft-exists.
-      mockReadNft.mockImplementation(async (_account: string, tokenId: string) => {
-        if (tokenId === TOKEN_B) return null;
-        return {
-          nftTokenId: tokenId,
-          issuer: ISSUER,
-          uri: expectedUri,
-          flags: 8,
-          transferFee: expectedFee,
-          taxon: 0,
-        };
-      });
+      mockReadNfts.mockResolvedValueOnce(
+        new Map([
+          [TOKEN_A, { nftTokenId: TOKEN_A, issuer: ISSUER, uri: expectedUri, flags: 8, transferFee: expectedFee, taxon: 0 }],
+          [TOKEN_C, { nftTokenId: TOKEN_C, issuer: ISSUER, uri: expectedUri, flags: 8, transferFee: expectedFee, taxon: 0 }],
+        ])
+      );
 
       const result = (await dispatch({
         command: "verify_release",
         params: { manifestPath, receiptPath },
       })) as { passed: boolean; checks: Array<{ name: string; passed: boolean; detail: string }> };
 
-      // Fixed behavior: the fabricated edition 2 sinks the overall result,
-      // even though edition 1 (checked first) is genuine.
       expect(result.passed).toBe(false);
       const existsCheck = result.checks.find((c) => c.name === "chain-nft-exists");
       expect(existsCheck?.passed).toBe(false);
       expect(existsCheck?.detail).toContain("2/3");
 
-      // Proves it structurally, not just by outcome: every edition is
-      // actually queried against the ledger now, not just edition 1.
-      const checkedTokenIds = mockReadNft.mock.calls.map((call) => call[1]);
-      expect(checkedTokenIds).toContain(TOKEN_A);
-      expect(checkedTokenIds).toContain(TOKEN_B);
-      expect(checkedTokenIds).toContain(TOKEN_C);
+      expect(mockReadNfts).toHaveBeenCalledTimes(1);
+      expect(mockReadNfts).toHaveBeenCalledWith([OPERATOR, ISSUER], [TOKEN_A, TOKEN_B, TOKEN_C], "testnet");
     });
 
     it("passes chain-nft-exists/uri/issuer/transfer-fee (and overall passed:true) when all 3 editions are genuine", async () => {
@@ -475,16 +471,13 @@ describe("bridge-worker dispatch: verify_release", () => {
       });
       const expectedUri = convertStringToHex(manifest.metadataEndpoint);
       const expectedFee = Math.round(manifest.transferFeePercent * 1000);
-      // All three editions genuinely exist on-chain under the operator
-      // account, with matching URI/issuer/transfer fee.
-      mockReadNft.mockImplementation(async (_account: string, tokenId: string) => ({
-        nftTokenId: tokenId,
-        issuer: ISSUER,
-        uri: expectedUri,
-        flags: 8,
-        transferFee: expectedFee,
-        taxon: 0,
-      }));
+      mockReadNfts.mockResolvedValueOnce(
+        new Map([
+          [TOKEN_A, { nftTokenId: TOKEN_A, issuer: ISSUER, uri: expectedUri, flags: 8, transferFee: expectedFee, taxon: 0 }],
+          [TOKEN_B, { nftTokenId: TOKEN_B, issuer: ISSUER, uri: expectedUri, flags: 8, transferFee: expectedFee, taxon: 0 }],
+          [TOKEN_C, { nftTokenId: TOKEN_C, issuer: ISSUER, uri: expectedUri, flags: 8, transferFee: expectedFee, taxon: 0 }],
+        ])
+      );
 
       const result = (await dispatch({
         command: "verify_release",
@@ -496,11 +489,7 @@ describe("bridge-worker dispatch: verify_release", () => {
       expect(result.checks.find((c) => c.name === "chain-nft-uri")?.passed).toBe(true);
       expect(result.checks.find((c) => c.name === "chain-nft-issuer")?.passed).toBe(true);
       expect(result.checks.find((c) => c.name === "chain-nft-transfer-fee")?.passed).toBe(true);
-
-      const checkedTokenIds = mockReadNft.mock.calls.map((call) => call[1]);
-      expect(checkedTokenIds).toContain(TOKEN_A);
-      expect(checkedTokenIds).toContain(TOKEN_B);
-      expect(checkedTokenIds).toContain(TOKEN_C);
+      expect(mockReadNfts).toHaveBeenCalledTimes(1);
     });
   });
 });

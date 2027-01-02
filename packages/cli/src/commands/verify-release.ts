@@ -9,7 +9,7 @@ import {
 } from "@capsule/core";
 import {
   verifyAuthorizedMinter,
-  readNftFromLedger,
+  readNftsFromLedger,
 } from "@capsule/xrpl";
 import { convertStringToHex } from "xrpl";
 import { readJsonFile } from "../lib/json-input.js";
@@ -114,15 +114,23 @@ export async function verifyRelease(
         : `Transfer fee mismatch: receipt ${receipt.xrpl.transferFee}, expected ${expectedFee}`,
   });
 
-  // ── Token count ──────────────────────────────────────────────────
+  // ── Token count & uniqueness ─────────────────────────────────────
+
+  const uniqueTokenIds = new Set(receipt.xrpl.nftTokenIds);
+  const uniqueTxHashes = new Set(receipt.xrpl.mintTxHashes);
+  const allEditionsUnique =
+    uniqueTokenIds.size === receipt.xrpl.nftTokenIds.length &&
+    uniqueTxHashes.size === receipt.xrpl.mintTxHashes.length;
 
   checks.push({
     name: "edition-count",
-    passed: receipt.xrpl.nftTokenIds.length === manifest.editionSize,
+    passed: uniqueTokenIds.size === manifest.editionSize && allEditionsUnique,
     detail:
-      receipt.xrpl.nftTokenIds.length === manifest.editionSize
-        ? `Edition count matches: ${manifest.editionSize}`
-        : `Edition count mismatch: ${receipt.xrpl.nftTokenIds.length} minted, ${manifest.editionSize} expected`,
+      uniqueTokenIds.size === manifest.editionSize && allEditionsUnique
+        ? `Edition count matches: ${manifest.editionSize} unique edition(s)`
+        : !allEditionsUnique
+          ? `Duplicate NFTokenID or mintTxHash detected (${uniqueTokenIds.size} unique tokens, ${uniqueTxHashes.size} unique txs)`
+          : `Edition count mismatch: ${uniqueTokenIds.size} minted, ${manifest.editionSize} expected`,
   });
 
   // ── Pointer coherence ────────────────────────────────────────────
@@ -180,13 +188,18 @@ export async function verifyRelease(
         : `Minter check failed: ${minterCheck.error}`,
     });
 
-    // Verify EVERY minted edition exists on chain with correct URI — not
-    // just the first. NFTs minted by authorized minter are held by the
-    // minting account (operator), not the issuer. Check operator first,
-    // then issuer, for each token id in the receipt.
+    // Verify EVERY unique minted edition exists on chain with correct URI
+    // using a single batched ledger scan across operator and issuer accounts
+    // (O(M) instead of O(N * M) per-token WebSocket scans).
     if (receipt.xrpl.nftTokenIds.length > 0) {
+      const uniqueIds = [...uniqueTokenIds];
       const total = receipt.xrpl.nftTokenIds.length;
       const expectedUri = convertStringToHex(manifest.metadataEndpoint);
+      const onChainById = await readNftsFromLedger(
+        [receipt.operatorAddress, receipt.issuerAddress],
+        uniqueIds,
+        receipt.network
+      );
 
       let existsCount = 0;
       const missingTokenIds: string[] = [];
@@ -194,20 +207,8 @@ export async function verifyRelease(
       let issuerMismatches = 0;
       let feeMismatches = 0;
 
-      for (const tokenId of receipt.xrpl.nftTokenIds) {
-        let nft = await readNftFromLedger(
-          receipt.operatorAddress,
-          tokenId,
-          receipt.network
-        );
-        if (!nft) {
-          nft = await readNftFromLedger(
-            receipt.issuerAddress,
-            tokenId,
-            receipt.network
-          );
-        }
-
+      for (const tokenId of uniqueIds) {
+        const nft = onChainById.get(tokenId);
         if (!nft) {
           missingTokenIds.push(tokenId);
           continue;
@@ -219,7 +220,7 @@ export async function verifyRelease(
         if (nft.transferFee !== receipt.xrpl.transferFee) feeMismatches++;
       }
 
-      const allFound = existsCount === total;
+      const allFound = allEditionsUnique && existsCount === total;
       checks.push({
         name: "chain-nft-exists",
         passed: allFound,

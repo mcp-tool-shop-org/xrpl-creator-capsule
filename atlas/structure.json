@@ -165,55 +165,91 @@
         },
         {
           "exports": [
+            "assertBridgePathsAllowed",
             "dispatch"
           ],
           "failurePaths": [
             {
+              "in": "assertBridgePathsAllowed",
+              "kind": "catch",
+              "line": 159
+            },
+            {
+              "in": "assertBridgePathsAllowed",
+              "kind": "throw",
+              "line": 160
+            },
+            {
+              "in": "assertBridgePathsAllowed",
+              "kind": "throw",
+              "line": 163
+            },
+            {
+              "in": "assertBridgePathsAllowed",
+              "kind": "throw",
+              "line": 176
+            },
+            {
+              "in": "assertBridgePathsAllowed",
+              "kind": "throw",
+              "line": 188
+            },
+            {
+              "in": "assertBridgePathsAllowed",
+              "kind": "throw",
+              "line": 191
+            },
+            {
+              "in": "assertBridgePathsAllowed",
+              "kind": "throw",
+              "line": 199
+            },
+            {
               "in": "dispatch",
               "kind": "throw",
-              "line": 138
+              "line": 244
             },
             {
               "in": "validateManifestCmd",
               "kind": "catch",
-              "line": 152
+              "line": 258
             },
             {
               "in": "mintReleaseCmd",
               "kind": "catch",
-              "line": 267
+              "line": 373
             },
             {
               "in": "verifyReleaseCmd",
               "kind": "catch",
-              "line": 510
+              "line": 612
             },
             {
               "in": "recoverReleaseCmd",
               "kind": "catch",
-              "line": 822
+              "line": 918
             },
             {
               "in": "proposePayoutCmd",
               "kind": "throw",
-              "line": 934
+              "line": 1030
             },
             {
               "in": "decidePayoutCmd",
               "kind": "throw",
-              "line": 985
+              "line": 1081
             },
             {
               "in": "executePayoutCmd",
               "kind": "throw",
-              "line": 1014
+              "line": 1110
             }
           ],
-          "hash": "eff8be8430cd0e0aa8eedac6c99a803b29ceb1647e3af7c4e94a532bf7ae7543",
+          "hash": "87624bfd76a05ccb164d06303791f60dad2c3285aaf145ef96db5fe9ce920657",
           "importNames": [
             {
               "form": "import",
-              "line": 29,
+              "line": 31,
               "names": [
                 {
                   "name": "assertManifest"
@@ -349,7 +385,7 @@
             },
             {
               "form": "import",
-              "line": 71,
+              "line": 73,
               "names": [
                 {
                   "name": "importWalletPair"
@@ -361,7 +397,10 @@
                   "name": "verifyAuthorizedMinter"
                 },
                 {
-                  "name": "readNftFromLedger"
+                  "name": "readNftsFromLedger"
+                },
+                {
+                  "name": "verifyPayoutOnLedger"
                 },
                 {
                   "name": "checkHolder"
@@ -377,7 +416,7 @@
             },
             {
               "form": "import",
-              "line": 79,
+              "line": 82,
               "names": [
                 {
                   "name": "MockContentStore"
@@ -392,7 +431,7 @@
             },
             {
               "form": "import",
-              "line": 80,
+              "line": 83,
               "names": [
                 {
                   "name": "convertStringToHex"
@@ -436,7 +475,7 @@
           "path": "app/bridge-worker-commands.ts"
         },
         {
-          "hash": "b6de9db6f210aa53a90ee66604f6141c1705179d06155f350b53198760d91ff0",
+          "hash": "9fa8377c93f241b8d7a3839878144fc1cdd80022307cd3527d2b87af073957b5",
           "importNames": [
             {
               "form": "import",
@@ -450,6 +489,12 @@
                 },
                 {
                   "name": "expect"
+                },
+                {
+                  "name": "vi"
+                },
+                {
+                  "name": "beforeEach"
                 },
                 {
                   "name": "afterEach"
@@ -490,6 +535,19 @@
               "purl": "pkg:npm/%40capsule/core",
               "specifier": "@capsule/core",
               "typeOnly": false
+            },
+            {
+              "form": "type-import",
+              "line": 34,
+              "names": [
+                {
+                  "name": "*",
+                  "type": true
+                }
+              ],
+              "purl": "pkg:npm/xrpl",
+              "specifier": "xrpl",
+              "typeOnly": true
             }
           ],
           "importOrder": [
@@ -508,6 +566,10 @@
             {
               "manifest": "app/package.json",
               "purl": "pkg:npm/vitest"
+            },
+            {
+              "manifest": null,
+              "purl": "pkg:npm/xrpl"
             }
           ],
           "path": "app/bridge-worker-governance.test.ts",
@@ -680,7 +742,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "ee86ec0a7408a30bdf4f6c4d84810b2122d4a209bcfd1c4f38c9ae07ea13f517",
+          "hash": "4aee8c01fc1da0f791be57759736489abf2b18f8dd5e09751510e4d56eac6adc",
           "importNames": [
             {
               "form": "import",
@@ -754,7 +816,7 @@
                   "name": "verifyAuthorizedMinter"
                 },
                 {
-                  "name": "readNftFromLedger"
+                  "name": "readNftsFromLedger"
                 }
               ],
               "purl": "pkg:npm/%40capsule/xrpl",
@@ -847,7 +909,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "7fb812bdc0b7fb80c7d91f0c035376307cfb0ddcd76a8ec4f2f638b78535d8db",
+          "hash": "a808bcbd5ec54ca02fee76ba4982fda0f5116330f38a30c23f812fba5a9cd936",
           "importNames": [
             {
               "form": "import",
@@ -922,7 +984,7 @@
                   "name": "verifyAuthorizedMinter"
                 },
                 {
-                  "name": "readNftFromLedger"
+                  "name": "readNftsFromLedger"
                 }
               ],
               "purl": "pkg:npm/%40capsule/xrpl",
@@ -1345,70 +1407,70 @@
             {
               "in": "resolve_bridge",
               "kind": "err",
-              "line": 258
+              "line": 270
             },
             {
               "in": "resolve_bridge",
               "kind": "err",
-              "line": 269
+              "line": 281
             },
             {
-              "in": "load_file",
+              "in": "validate_path_in_roots",
               "kind": "err",
-              "line": 330
+              "line": 373
             },
             {
-              "in": "load_file",
+              "in": "validate_path_in_roots",
               "kind": "err",
-              "line": 335
+              "line": 379
             },
             {
-              "in": "load_file",
+              "in": "validate_path_in_roots",
               "kind": "err",
-              "line": 345
+              "line": 390
             },
             {
-              "in": "save_file",
+              "in": "validate_engine_call_paths",
               "kind": "err",
-              "line": 363
+              "line": 435
             },
             {
-              "in": "save_file",
+              "in": "validate_engine_call_paths",
               "kind": "err",
-              "line": 369
+              "line": 438
+            },
+            {
+              "in": "validate_engine_call_paths",
+              "kind": "err",
+              "line": 455
+            },
+            {
+              "in": "validate_engine_call_paths",
+              "kind": "err",
+              "line": 458
             },
             {
               "in": "write_file_atomic",
               "kind": "match-err",
-              "line": 403
+              "line": 522
             },
             {
               "in": "write_file_atomic",
               "kind": "err",
-              "line": 409
-            },
-            {
-              "in": "save_file_atomic",
-              "kind": "err",
-              "line": 441
-            },
-            {
-              "in": "save_file_atomic",
-              "kind": "err",
-              "line": 447
+              "line": 528
             },
             {
               "in": "engine_call",
               "kind": "err",
-              "line": 704
+              "line": 889
             },
             {
               "in": "engine_call",
               "kind": "err",
-              "line": 706
+              "line": 891
             }
           ],
-          "hash": "9dc017339ed76e3149fc4a735140585ba6424f049cdad4ff38c512141e22932d",
+          "hash": "cb6dc7ad528ca3457965f34fa6eb617ac7b5f2e6630997e736fc3c3ce9277977",
           "path": "app/src-tauri/src/commands.rs",
           "testsInside": true
         },
@@ -1628,7 +1690,7 @@
               "line": 90
             }
           ],
-          "hash": "242836fda7238ed5a79962977843ca12bba099cca4872a22746f67e346bd75e6",
+          "hash": "1cb07db66ce5e2129bdcd14c49db91f9ca619f0f9e87c0add70ba428d7a9825f",
           "importNames": [
             {
               "form": "import",
@@ -1847,7 +1909,7 @@
           "path": "app/src/bridge/engine.ts"
         },
         {
-          "hash": "eebb43ce7fd390b7167af3d35faa08aa4cc5b27b4413df58ae39623621846582",
+          "hash": "77ecd15605f4f6b488a7c52a65d968733558786958fccd36fc4f9c6137a8fbcd",
           "importNames": [
             {
               "form": "import",
@@ -1939,7 +2001,7 @@
           "exports": [
             "CloseWarningGate"
           ],
-          "hash": "e2dfd58c160975079dadc3406943acc35ac18816e2c25f53813858e3a60191d4",
+          "hash": "874951df7b820adbe16f464d7dc06497582f268412ca23841e520a0a25aab05c",
           "importNames": [
             {
               "form": "import",
@@ -1947,6 +2009,9 @@
               "names": [
                 {
                   "name": "useEffect"
+                },
+                {
+                  "name": "useRef"
                 },
                 {
                   "name": "useState"
@@ -1969,13 +2034,8 @@
               "typeOnly": false
             }
           ],
-          "importOrder": [
-            "app/src/components/panels/PanelShell.tsx",
-            "app/src/bridge/engine.ts"
-          ],
           "importsFiles": [
-            "app/src/bridge/engine.ts",
-            "app/src/components/panels/PanelShell.tsx"
+            "app/src/bridge/engine.ts"
           ],
           "packages": [
             {
@@ -2018,7 +2078,7 @@
           "exports": [
             "Sidebar"
           ],
-          "hash": "c5fd8ea214c2aabdde5271d4867a61d698674bbdfd0673911f84c0a5f27f7b89",
+          "hash": "e8975f6c887d960dc27e47aa4a447c76a68fa49b125bec0f3af783a21e2e9a88",
           "importsFiles": [
             "app/src/App.tsx",
             "app/src/state/release.tsx"
@@ -2026,7 +2086,7 @@
           "path": "app/src/components/Sidebar.tsx"
         },
         {
-          "hash": "a953afccc229c42a3cb4bd1d55abd8a7d3dce1018a228593587aa8fb4d3ab546",
+          "hash": "a71adc40b1dc7279e5562694418ef58c63bbbf07aaac768f29aaacdbbe12dc39",
           "importNames": [
             {
               "form": "import",
@@ -2102,7 +2162,7 @@
               "line": 55
             }
           ],
-          "hash": "280c419200410fc6bd5d015d7216df9790d08ddc6248adc2cdf67fa1eb44d398",
+          "hash": "fd84de895727895b600e514b8b30676802b9b3d672344ace9a27814888b98123",
           "importNames": [
             {
               "form": "import",
@@ -2142,10 +2202,95 @@
           "path": "app/src/components/TitleBar.tsx"
         },
         {
+          "hash": "3573c8c8f5f8518fe20681d88b4fd7c964102d1c9e066534ebb90602a40abfb6",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "vi"
+                },
+                {
+                  "name": "beforeEach"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "render"
+                },
+                {
+                  "name": "screen"
+                },
+                {
+                  "name": "fireEvent"
+                }
+              ],
+              "purl": "pkg:npm/%40testing-library/react",
+              "specifier": "@testing-library/react",
+              "typeOnly": false
+            }
+          ],
+          "importOrder": [
+            "app/src/components/Sidebar.tsx",
+            "app/src/components/studio/StudioSidebar.tsx",
+            "app/src/components/studio/CreateReleasePage.tsx",
+            "app/src/components/studio/CollectorBenefitPage.tsx",
+            "app/src/components/studio/ReviewPage.tsx",
+            "app/src/components/studio/TestAccessPage.tsx",
+            "app/src/components/panels/AccessPanel.tsx",
+            "app/src/components/panels/RecoveryPanel.tsx",
+            "app/src/state/release.tsx",
+            "app/src/state/studio.tsx",
+            "app/src/__test__/fixtures.ts"
+          ],
+          "importsFiles": [
+            "app/src/__test__/fixtures.ts",
+            "app/src/components/Sidebar.tsx",
+            "app/src/components/panels/AccessPanel.tsx",
+            "app/src/components/panels/RecoveryPanel.tsx",
+            "app/src/components/studio/CollectorBenefitPage.tsx",
+            "app/src/components/studio/CreateReleasePage.tsx",
+            "app/src/components/studio/ReviewPage.tsx",
+            "app/src/components/studio/StudioSidebar.tsx",
+            "app/src/components/studio/TestAccessPage.tsx",
+            "app/src/state/release.tsx",
+            "app/src/state/studio.tsx"
+          ],
+          "packages": [
+            {
+              "manifest": "app/package.json",
+              "purl": "pkg:npm/%40testing-library/react"
+            },
+            {
+              "manifest": "app/package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "app/src/components/a11y-remediation.test.tsx",
+          "testFramework": "vitest"
+        },
+        {
           "exports": [
             "AccessPanel"
           ],
-          "hash": "8b8f0682c42267a8da9ecc0ae34dca12a9c960960a66cec9efd8a6fdf4dd3d7c",
+          "hash": "1a0fa33dc9ed1036856dc7149ab80db6e1206b77a6b657c3a9d3be467a54766b",
           "importNames": [
             {
               "form": "import",
@@ -2173,7 +2318,7 @@
           "path": "app/src/components/panels/AccessPanel.tsx"
         },
         {
-          "hash": "7a6fead8797817de5906350f0964e48f8e75500b68a812a1e12101b9a5961903",
+          "hash": "65c26c0118d78e784c27e25cf803ab329dd49920d563917ea2040d5af7ca9801",
           "importNames": [
             {
               "form": "import",
@@ -2242,7 +2387,7 @@
           "exports": [
             "GovernancePanel"
           ],
-          "hash": "ed1edbabc15a7fe7ff423456c012ef2ecdd667525db14985e554018f31f041f3",
+          "hash": "06fcaa6692a0cf3ff8543c7d598bfb9cf49af8c13a9b4a7615c54d9386a98353",
           "importNames": [
             {
               "form": "import",
@@ -2400,7 +2545,7 @@
           "path": "app/src/components/panels/MintPanel.tsx"
         },
         {
-          "hash": "b02154ee622777d096f551eab80ccd7eab083f8ada3e1515698519b549f8935e",
+          "hash": "0cc5616b54169c628af2b02ecbb494826160fdbfd4bba69b65d91a03c50e8bd7",
           "importNames": [
             {
               "form": "import",
@@ -2414,6 +2559,9 @@
                 },
                 {
                   "name": "expect"
+                },
+                {
+                  "name": "vi"
                 }
               ],
               "purl": "pkg:npm/vitest",
@@ -2465,7 +2613,7 @@
             "ReceiptUnsavedBanner",
             "TimeoutBanner"
           ],
-          "hash": "c49318b782d99a10e36d37fddbd3c2608d64eb477c2916a26913945669fe869a",
+          "hash": "3024c598070195f8f990a428672a19766a6d2a2d3b49c516e1f7f1370c9fccc6",
           "importNames": [
             {
               "form": "import",
@@ -2559,7 +2707,7 @@
           "exports": [
             "RecoveryPanel"
           ],
-          "hash": "ae366ceabf772adcd5ae92c855582b8fe2df9a6ef876001124257ded172807da",
+          "hash": "25c4169ace246fe38bcc993483169c7d4b1e589fdb99541a98e3daa14841325e",
           "importNames": [
             {
               "form": "import",
@@ -2590,7 +2738,7 @@
           "exports": [
             "VerifyPanel"
           ],
-          "hash": "8440cfd134568732db11ee19dc4c1e00e9a49ba97251ee10e25ef09c9b22270a",
+          "hash": "cedea4131a6cf0e802215d8fefee388d675023fcbed4248e47f9de8b977f85f8",
           "importsFiles": [
             "app/src/components/panels/PanelShell.tsx",
             "app/src/state/release.tsx"
@@ -2601,7 +2749,7 @@
           "exports": [
             "CollectorBenefitPage"
           ],
-          "hash": "c11e410676cc43ae21b18242fffe33bfa6e90c8d6f8e58783b388f5ce5f5cde3",
+          "hash": "7d97349bde99fe54298ac71919600e4bb13fcf46ca760723a63d4021e72affb2",
           "importOrder": [
             "app/src/state/studio.tsx",
             "app/src/components/panels/PanelShell.tsx"
@@ -2616,7 +2764,7 @@
           "exports": [
             "CreateReleasePage"
           ],
-          "hash": "3bca237cb90f5df7dc4d051eb01d0b97187ade25bd68cd6f39d7eef48a282c7b",
+          "hash": "5f3efb323694a006a97bc3bca918f7d5f92f9000d2acd5ac26f20053ba201447",
           "importOrder": [
             "app/src/state/studio.tsx",
             "app/src/components/panels/PanelShell.tsx",
@@ -2650,7 +2798,7 @@
               "line": 330
             }
           ],
-          "hash": "9659d946cc200a328d3f9935b299dee73355effa82a8d0d720a5e58fc8ab9cbd",
+          "hash": "c698c43ab218a05079f6233c0ab6e55c515277a2cb7862b0220b0173aea80704",
           "importNames": [
             {
               "form": "import",
@@ -2716,7 +2864,7 @@
           "exports": [
             "RecoveryPage"
           ],
-          "hash": "fa07bfd7928ec0061f4927f3e1efeeb1a1f4829421073d316bb1f2526e4480df",
+          "hash": "155ed19d69b00fef6455c39a015e7069b962b1a507766af3054af4e252ff16c8",
           "importNames": [
             {
               "form": "import",
@@ -2753,7 +2901,7 @@
           "exports": [
             "ReviewPage"
           ],
-          "hash": "f66b0edba9b3af42bcfbabcc600a56c0cf048f06a33a06d3da8729bb5e067dde",
+          "hash": "48fbcafb797f0372e07489d31054954cd827d9c406b6c9d3a9a893c95bf8bebf",
           "importOrder": [
             "app/src/state/studio.tsx",
             "app/src/components/panels/PanelShell.tsx"
@@ -3072,7 +3220,7 @@
           "exports": [
             "StudioSidebar"
           ],
-          "hash": "88558a2a22d1add29777e63fba7957c01c7aa073479b01752e769d00a6955219",
+          "hash": "acc8e4367a972a4e5ff2b9d418e6f5ecc354e74723bbffb0f3fb7ceaff3ad48b",
           "importNames": [
             {
               "form": "import",
@@ -3121,7 +3269,7 @@
               "line": 64
             }
           ],
-          "hash": "19640e1ba0e4d682bf42b796c6ddec7b345395889fcfac7fd37b7cab80e952fd",
+          "hash": "7d13b90a774eb09a61df665436296d5384ae0114864c2d06ca9e82e2b64e87ac",
           "importNames": [
             {
               "form": "import",
@@ -3161,7 +3309,7 @@
           "exports": [
             "WelcomePage"
           ],
-          "hash": "c0e0c24dd643d9fe68528964b2fff345c2631682d88808430cae0f88cbcd51d1",
+          "hash": "e3ee82e8edfe590695de0c821da971c058e2ca00ac955a12ff75b7a0e0f86ebd",
           "importOrder": [
             "app/src/state/studio.tsx",
             "app/src/components/panels/PanelShell.tsx"
@@ -4460,7 +4608,7 @@
           "path": "app/src/state/validate.ts"
         },
         {
-          "hash": "2418515defe7bce4761365204595ad52931cd692def9cbd6f68000567140ce50",
+          "hash": "a3e5f53f39a1d8fb72dbd36a6f2c12fdca7a3980408aabdea6a3cdfdfe26df03",
           "path": "app/src/styles.css"
         },
         {
@@ -4579,21 +4727,21 @@
       "origin": "mixed",
       "outsidePlaces": [
         {
-          "reads": 31,
+          "reads": 34,
           "where": [
             "caller"
           ],
           "writes": 14
         }
       ],
-      "outsideReads": 31,
+      "outsideReads": 34,
       "outsideWrites": 14,
       "role": "code",
       "testRunners": [
         "cargo test",
         "vitest"
       ],
-      "testedBy": 27,
+      "testedBy": 28,
       "unresolvedNamed": [
         {
           "path": "app/bridge-worker-commands.ts",
@@ -4601,17 +4749,17 @@
           "why": "undeclared"
         },
         {
-          "path": "app/bridge-worker-mint-persist.test.ts",
+          "path": "app/bridge-worker-governance.test.ts",
           "specifier": "xrpl",
           "why": "undeclared"
         },
         {
-          "path": "app/bridge-worker-verify-release.test.ts",
+          "path": "app/bridge-worker-mint-persist.test.ts",
           "specifier": "xrpl",
           "why": "undeclared"
         }
       ],
-      "unresolvedSites": 4
+      "unresolvedSites": 5
     },
     {
       "dynamicReads": 0,
@@ -6891,7 +7039,7 @@
           "path": "packages/cli/src/commands/propose-payout.ts"
         },
         {
-          "hash": "26f669b9bbe116ba6cc447e83f449d2c0d625c1b6538bbe91a57f6c5f5391258",
+          "hash": "4c56f52afb8d561762866a042f20007e9ce662387f359c66db4bb7aa3534424c",
           "importNames": [
             {
               "form": "import",
@@ -6961,7 +7109,7 @@
                   "name": "verifyAuthorizedMinter"
                 },
                 {
-                  "name": "readNftFromLedger"
+                  "name": "readNftsFromLedger"
                 }
               ],
               "purl": "pkg:npm/%40capsule/xrpl",
@@ -7005,10 +7153,10 @@
             {
               "in": "recoverRelease",
               "kind": "catch",
-              "line": 272
+              "line": 280
             }
           ],
-          "hash": "2c9f5baeb1588a038eba85b684ed416c4e85279ad4eac06031c5697f521febae",
+          "hash": "cbf74f81265f60a8d7abf7f7d05dbc8304683ec0f289ff2818afdd9ec50c9b2f",
           "importNames": [
             {
               "form": "import",
@@ -7067,7 +7215,7 @@
                   "name": "verifyAuthorizedMinter"
                 },
                 {
-                  "name": "readNftFromLedger"
+                  "name": "readNftsFromLedger"
                 },
                 {
                   "name": "checkHolder"
@@ -7267,7 +7415,7 @@
           "path": "packages/cli/src/commands/validate.ts"
         },
         {
-          "hash": "9e5d302226fdc435eb163dd92eba8af5f41ec53c179322701f037234bfe51d86",
+          "hash": "4cb4ee3a9e6b6ef6e8e5daa82babf1dc9206eac50f49215a38e465a2d185497f",
           "importNames": [
             {
               "form": "import",
@@ -7394,35 +7542,11 @@
           "exports": [
             "verifyPayout"
           ],
-          "failurePaths": [
-            {
-              "in": "verifyPayout",
-              "kind": "catch",
-              "line": 253
-            },
-            {
-              "in": "verifyPayout",
-              "kind": "catch",
-              "line": 306
-            }
-          ],
-          "hash": "b742685e367b60775aa9319d6904336c3552993f0499412aadeea8b7f0fb3a9f",
+          "hash": "fd374ce67ca7125cd741ef1880bf51729c6207ecbf2aab7111dbe455aa889335",
           "importNames": [
             {
               "form": "import",
               "line": 8,
-              "names": [
-                {
-                  "name": "Client"
-                }
-              ],
-              "purl": "pkg:npm/xrpl",
-              "specifier": "xrpl",
-              "typeOnly": false
-            },
-            {
-              "form": "import",
-              "line": 9,
               "names": [
                 {
                   "name": "assertGovernancePolicy"
@@ -7456,10 +7580,6 @@
                 },
                 {
                   "name": "checkExecutionAgainstDecision"
-                },
-                {
-                  "name": "ExecutedPayoutOutput",
-                  "type": true
                 }
               ],
               "purl": "pkg:npm/%40capsule/core",
@@ -7468,10 +7588,10 @@
             },
             {
               "form": "import",
-              "line": 23,
+              "line": 21,
               "names": [
                 {
-                  "name": "getNetwork"
+                  "name": "verifyPayoutOnLedger"
                 }
               ],
               "purl": "pkg:npm/%40capsule/xrpl",
@@ -7497,16 +7617,12 @@
             {
               "manifest": "packages/cli/package.json",
               "purl": "pkg:npm/%40capsule/xrpl"
-            },
-            {
-              "manifest": "packages/cli/package.json",
-              "purl": "pkg:npm/xrpl"
             }
           ],
           "path": "packages/cli/src/commands/verify-payout.ts"
         },
         {
-          "hash": "d9e918d60f00bf63383aaf19556cbb2f26354dbb137fd68a71bb8dc5c7edc719",
+          "hash": "f7522057a739578ddaf9bb7eab5ed308d369703d5b02e02bc4278dce6843d707",
           "importNames": [
             {
               "form": "import",
@@ -7584,7 +7700,7 @@
                   "name": "verifyAuthorizedMinter"
                 },
                 {
-                  "name": "readNftFromLedger"
+                  "name": "readNftsFromLedger"
                 }
               ],
               "purl": "pkg:npm/%40capsule/xrpl",
@@ -7643,10 +7759,10 @@
             {
               "in": "verifyRelease",
               "kind": "catch",
-              "line": 257
+              "line": 258
             }
           ],
-          "hash": "7a23f077715b3c137116dd1add74a92602b708a53541321ab5f00f49987cf20e",
+          "hash": "59397943af2e0c8c64213eedbb9af54e5dd6d2b3edc8062e3199bca3e50b75d5",
           "importNames": [
             {
               "form": "import",
@@ -7688,7 +7804,7 @@
                   "name": "verifyAuthorizedMinter"
                 },
                 {
-                  "name": "readNftFromLedger"
+                  "name": "readNftsFromLedger"
                 }
               ],
               "purl": "pkg:npm/%40capsule/xrpl",
@@ -8903,7 +9019,7 @@
           "path": "packages/core/src/receipt-schema.ts"
         },
         {
-          "hash": "85b5ea573fb3e70c566a855b15239a5d4c5180baa7c31f86c1a6dbebba77b108",
+          "hash": "71c8baa16b01d86fe5db97310c9052fafd3b86c64018afbd1f073cff720deb2b",
           "importNames": [
             {
               "form": "import",
@@ -8957,10 +9073,10 @@
             {
               "in": "assertReceipt",
               "kind": "throw",
-              "line": 49
+              "line": 61
             }
           ],
-          "hash": "82cc60ae4e38782816e163851dc76d02957c4a78594d00113e0099ba23362b20",
+          "hash": "4fcd49a3e3273fb31cfa25d78f05ff3187e3fff3c8f3fd5df37820613878fa5b",
           "importNames": [
             {
               "form": "import",
@@ -9454,7 +9570,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "3c5fcc6d223d75e8aebd1fcf01cbab102237c5d9478bcf195ac62a01e92f889f",
+          "hash": "1995b93bb8490098793df5dbd13125f5ddfba5f45182499801e02bbad545e27a",
           "path": "README.md"
         },
         {
@@ -9597,11 +9713,11 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "c7c4430187f65ae5492eb9b95e4662ad80a1ec0e0a07c487461e14e709a3d466",
+          "hash": "8a8af77000962e770d390bc397efd3bfa3734f873a1be22cb340b1fed5c36629",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "ede5fe47605b55555e8d3ed7b2eb904e0c9b03a975348882ae0a870ef5b98bb7",
+          "hash": "11af2ddd1c79922d0671543d6137e5d1868f5b05ad095412d225ceb6f8a3d131",
           "path": "site/package.json"
         },
         {
@@ -9808,7 +9924,7 @@
           "path": "site/src/styles/global.css"
         },
         {
-          "hash": "b17173f07c0db8b532533b5de48035355a12d9582f0918d75b12214b07d53a17",
+          "hash": "6e8fc5478d2867ae133c9257d45eb5faaff95d0804eb7d989b653bdfbb7c5332",
           "path": "site/src/styles/starlight-custom.css"
         },
         {
@@ -10621,13 +10737,14 @@
           "path": "packages/xrpl/src/check-holder.ts"
         },
         {
-          "hash": "f797b2bd3743b3058c53eb0569af7d1300b7d7eb12ab5bf004a325d5ff550a57",
+          "hash": "f2adca892944a4ec2f05a8c421b23cdd4a66c1d1fc3e8643f61b1ed706a9da9e",
           "importOrder": [
             "packages/xrpl/src/network.ts",
             "packages/xrpl/src/wallet.ts",
             "packages/xrpl/src/mint.ts",
             "packages/xrpl/src/verify-minter.ts",
             "packages/xrpl/src/read-nft.ts",
+            "packages/xrpl/src/verify-payout-txs.ts",
             "packages/xrpl/src/issue-release.ts",
             "packages/xrpl/src/check-holder.ts"
           ],
@@ -10638,6 +10755,7 @@
             "packages/xrpl/src/network.ts",
             "packages/xrpl/src/read-nft.ts",
             "packages/xrpl/src/verify-minter.ts",
+            "packages/xrpl/src/verify-payout-txs.ts",
             "packages/xrpl/src/wallet.ts"
           ],
           "path": "packages/xrpl/src/index.ts",
@@ -10835,7 +10953,7 @@
           "path": "packages/xrpl/src/issue-release.ts"
         },
         {
-          "hash": "20a5339856152c17e862d8980321a52c92afdbbc5fa6ce37463ed448536911d1",
+          "hash": "cbb60792dc716f1923013e34c0671b65022ec0013c52654434afe9d0fc623257",
           "importNames": [
             {
               "form": "import",
@@ -10876,7 +10994,7 @@
             },
             {
               "form": "type-import",
-              "line": 14,
+              "line": 26,
               "names": [
                 {
                   "name": "*",
@@ -10931,42 +11049,97 @@
               "line": 67
             },
             {
-              "in": "mintRelease",
-              "kind": "throw",
-              "line": 87
-            },
-            {
-              "in": "mintRelease",
-              "kind": "throw",
-              "line": 92
-            },
-            {
-              "in": "mintRelease",
-              "kind": "throw",
-              "line": 126
-            },
-            {
-              "in": "mintRelease",
-              "kind": "throw",
-              "line": 131
-            },
-            {
-              "in": "mintRelease",
-              "kind": "throw",
-              "line": 139
-            },
-            {
-              "in": "mintRelease",
+              "in": "waitForValidatedTx",
               "kind": "catch",
-              "line": 144
+              "line": 111
+            },
+            {
+              "in": "waitForValidatedTx",
+              "kind": "throw",
+              "line": 114
+            },
+            {
+              "in": "waitForValidatedTx",
+              "kind": "throw",
+              "line": 122
             },
             {
               "in": "mintRelease",
               "kind": "throw",
               "line": 148
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 153
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 197
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 227
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 245
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 251
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 257
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 276
+            },
+            {
+              "in": "mintRelease",
+              "kind": "catch",
+              "line": 280
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 281
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 316
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 321
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 329
+            },
+            {
+              "in": "mintRelease",
+              "kind": "catch",
+              "line": 334
+            },
+            {
+              "in": "mintRelease",
+              "kind": "throw",
+              "line": 338
             }
           ],
-          "hash": "ccdee1ea3556afc960a9b8238d0c6def4a1dce750b68f742178ad955c773446d",
+          "hash": "3c6f475c0cb116ce54a5c5b291239a5a41826c286ee24b8a11f851a3e004c2b0",
           "importNames": [
             {
               "form": "import",
@@ -11069,7 +11242,7 @@
           "path": "packages/xrpl/src/network.ts"
         },
         {
-          "hash": "693ebfef2a78958b607b1f065c9f9927f7575fb972a966991266ebadef1fe822",
+          "hash": "b5c6faf34992f138916774f62670e84ff244daa0e73cb6f3e8600f9d94c93be1",
           "importNames": [
             {
               "form": "import",
@@ -11127,21 +11300,22 @@
         },
         {
           "exports": [
-            "readNftFromLedger"
+            "readNftFromLedger",
+            "readNftsFromLedger"
           ],
           "failurePaths": [
             {
-              "in": "readNftFromLedger",
+              "in": "readNftsFromLedger",
               "kind": "catch",
-              "line": 68
+              "line": 70
             },
             {
-              "in": "readNftFromLedger",
+              "in": "readNftsFromLedger",
               "kind": "throw",
-              "line": 73
+              "line": 75
             }
           ],
-          "hash": "1d6e1eaeaa8f8d7031c55479b676abe24cf23a3c2c494a718aa6c5b588c9d8c5",
+          "hash": "06953adb30399af846c76d00889d9573bc8531e07c79ce7a54bcb101c4b9039b",
           "importNames": [
             {
               "form": "import",
@@ -11265,6 +11439,71 @@
             }
           ],
           "path": "packages/xrpl/src/verify-minter.ts"
+        },
+        {
+          "exports": [
+            "paymentMatchesOutput",
+            "verifyPayoutOnLedger"
+          ],
+          "failurePaths": [
+            {
+              "in": "verifyPayoutOnLedger",
+              "kind": "catch",
+              "line": 192
+            },
+            {
+              "in": "verifyPayoutOnLedger",
+              "kind": "catch",
+              "line": 267
+            }
+          ],
+          "hash": "d87baca8186a12013ca1dd81af57b227ba33f3630379afe217285a2174556c12",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 16,
+              "names": [
+                {
+                  "name": "Client"
+                }
+              ],
+              "purl": "pkg:npm/xrpl",
+              "specifier": "xrpl",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 17,
+              "names": [
+                {
+                  "name": "ExecutedPayoutOutput",
+                  "type": true
+                },
+                {
+                  "name": "PayoutExecutionReceipt",
+                  "type": true
+                }
+              ],
+              "purl": "pkg:npm/%40capsule/core",
+              "specifier": "@capsule/core",
+              "typeOnly": true
+            }
+          ],
+          "importsFiles": [
+            "packages/core/src/index.ts",
+            "packages/xrpl/src/network.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "packages/xrpl/package.json",
+              "purl": "pkg:npm/%40capsule/core"
+            },
+            {
+              "manifest": "packages/xrpl/package.json",
+              "purl": "pkg:npm/xrpl"
+            }
+          ],
+          "path": "packages/xrpl/src/verify-payout-txs.ts"
         },
         {
           "hash": "b17ac2c444e9b7306d6a5e6d57b1859427b480b02ceef379906290750170edb6",
@@ -11391,6 +11630,16 @@
       "importConfidence": "full",
       "name": "xrpl",
       "origin": "authored",
+      "outsidePlaces": [
+        {
+          "reads": 1,
+          "where": [
+            "caller"
+          ],
+          "writes": 0
+        }
+      ],
+      "outsideReads": 1,
       "role": "code",
       "testRunners": [
         "vitest"
@@ -11620,7 +11869,7 @@
         {
           "boundary": "app",
           "depth": 0,
-          "files": 71
+          "files": 72
         },
         {
           "boundary": "artifacts",
@@ -11655,7 +11904,7 @@
         {
           "boundary": "xrpl",
           "depth": 0,
-          "files": 17
+          "files": 18
         }
       ],
       "readers": [],
@@ -11912,6 +12161,13 @@
           "job": "test",
           "matched": true,
           "path": "app/src/components/TitleBar.test.tsx",
+          "runKind": "executes",
+          "via": "verify.sh → vitest app/vitest.config.ts"
+        },
+        {
+          "job": "test",
+          "matched": true,
+          "path": "app/src/components/a11y-remediation.test.tsx",
           "runKind": "executes",
           "via": "verify.sh → vitest app/vitest.config.ts"
         },
@@ -12446,7 +12702,7 @@
           "runKind": "executes"
         }
       ],
-      "runsCount": 93,
+      "runsCount": 94,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -12473,7 +12729,7 @@
         {
           "config": "app/vitest.config.ts",
           "dir": "app",
-          "files": 28,
+          "files": 29,
           "job": "test",
           "runner": "vitest",
           "step": "Verify",
@@ -12863,8 +13119,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "4bc5197defae3256577fad5420a8d44dc5de0114",
-    "tracked": 351
+    "commit": "2aa01f35f1ff8b35aed610f9a15eb40b88c59cf3",
+    "tracked": 353
   },
   "landings": [
     {
@@ -13774,8 +14030,8 @@
       "manifest": "site/package.json",
       "name": "@mcptoolshop/site-theme",
       "purl": "pkg:npm/%40mcptoolshop/site-theme",
-      "range": "^2.2.0",
-      "version": "2.2.0",
+      "range": "^2.4.3",
+      "version": "2.4.3",
       "versionFrom": "site/package-lock.json"
     },
     {
@@ -13813,7 +14069,7 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 78,
+  "testFiles": 79,
   "unassigned": [],
   "workspaces": [
     "app",

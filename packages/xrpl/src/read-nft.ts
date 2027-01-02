@@ -38,6 +38,68 @@ export class LedgerReadError extends Error {
 }
 
 /**
+ * Batch-read NFT details from the ledger across one or more candidate accounts
+ * (e.g. operator then issuer) using a SINGLE WebSocket connection and at most
+ * ONE `account_nfts` scan per account — eliminating the O(N * M) N+1 network
+ * waterfall in multi-edition release verification and recovery.
+ */
+export async function readNftsFromLedger(
+  accounts: string[],
+  nftTokenIds: string[],
+  network: NetworkId
+): Promise<Map<string, NftInfo>> {
+  const found = new Map<string, NftInfo>();
+  const wanted = new Set(nftTokenIds);
+  if (wanted.size === 0 || accounts.length === 0) {
+    return found;
+  }
+
+  const uniqueAccounts = [...new Set(accounts)];
+  const config = getNetwork(network);
+  const client = new Client(config.url);
+
+  try {
+    await client.connect();
+
+    for (const account of uniqueAccounts) {
+      if (found.size === wanted.size) break;
+
+      let nfts: AccountNftEntry[];
+      try {
+        nfts = await fetchAllAccountNfts(client, account);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        if (message.includes("actNotFound")) {
+          continue;
+        }
+        throw new LedgerReadError(
+          `Ledger query failed while scanning NFTs for ${account}: ${message}`,
+          { ownerOrIssuer: account, nftTokenId: [...wanted][0] ?? "" },
+          { cause: err }
+        );
+      }
+
+      for (const entry of nfts) {
+        if (wanted.has(entry.NFTokenID) && !found.has(entry.NFTokenID)) {
+          found.set(entry.NFTokenID, {
+            nftTokenId: entry.NFTokenID,
+            issuer: entry.Issuer,
+            uri: entry.URI,
+            flags: entry.Flags,
+            transferFee: entry.TransferFee,
+            taxon: entry.NFTokenTaxon,
+          });
+        }
+      }
+    }
+
+    return found;
+  } finally {
+    await client.disconnect();
+  }
+}
+
+/**
  * Read NFT details from the ledger for a given account and token ID.
  */
 export async function readNftFromLedger(
@@ -45,50 +107,6 @@ export async function readNftFromLedger(
   nftTokenId: string,
   network: NetworkId
 ): Promise<NftInfo | null> {
-  const config = getNetwork(network);
-  const client = new Client(config.url);
-
-  try {
-    await client.connect();
-
-    // F-b8314c10: fetchAllAccountNfts previously had no catch at all — only
-    // the outer try/finally that disconnects. Any ledger/network error
-    // (including actNotFound for an account that doesn't exist yet) crashed
-    // with a raw xrpl.js exception instead of resolving cleanly. Mirror
-    // check-holder.ts's actNotFound handling: actNotFound resolves to null
-    // (this function's existing, already-understood "not found" contract —
-    // callers already treat null as "keep checking the next
-    // candidate/edition"). Any other failure still throws (fail loud, not
-    // open or silently-wrong) but as this clean, named LedgerReadError
-    // instead of an unidentified raw exception, so the two cases stay
-    // distinguishable.
-    let nfts: AccountNftEntry[];
-    try {
-      nfts = await fetchAllAccountNfts(client, ownerOrIssuer);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (message.includes("actNotFound")) {
-        return null;
-      }
-      throw new LedgerReadError(
-        `Ledger query failed while reading NFT ${nftTokenId} for ${ownerOrIssuer}: ${message}`,
-        { ownerOrIssuer, nftTokenId },
-        { cause: err }
-      );
-    }
-
-    const match = nfts.find((n) => n.NFTokenID === nftTokenId);
-    if (!match) return null;
-
-    return {
-      nftTokenId: match.NFTokenID,
-      issuer: match.Issuer,
-      uri: match.URI,
-      flags: match.Flags,
-      transferFee: match.TransferFee,
-      taxon: match.NFTokenTaxon,
-    };
-  } finally {
-    await client.disconnect();
-  }
+  const map = await readNftsFromLedger([ownerOrIssuer], [nftTokenId], network);
+  return map.get(nftTokenId) ?? null;
 }

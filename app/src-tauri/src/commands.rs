@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 // ── Bridge worker lifecycle tracking (F-10b68454) ─────────────────────
@@ -60,11 +60,23 @@ use tauri::Manager;
 // fails on any lockfile drift, and there is no cargo here to regenerate
 // it correctly). That gap is out of budget for this fix and is left
 // here as an explicit, named residual rather than an unstated one.
-pub struct BridgeWorkerRegistry(Mutex<HashSet<u32>>);
+#[derive(Clone)]
+pub struct BridgeWorkerRegistry(Arc<Mutex<HashSet<u32>>>);
 
 impl Default for BridgeWorkerRegistry {
     fn default() -> Self {
-        BridgeWorkerRegistry(Mutex::new(HashSet::new()))
+        BridgeWorkerRegistry(Arc::new(Mutex::new(HashSet::new())))
+    }
+}
+
+struct TrackedPidGuard {
+    registry: BridgeWorkerRegistry,
+    pid: u32,
+}
+
+impl Drop for TrackedPidGuard {
+    fn drop(&mut self) {
+        self.registry.untrack(self.pid);
     }
 }
 
@@ -317,64 +329,171 @@ fn is_contained(candidate: &Path, roots: &[PathBuf]) -> bool {
     roots.iter().any(|root| candidate.starts_with(root))
 }
 
+fn canonicalize_roots(roots: &[PathBuf]) -> Vec<PathBuf> {
+    roots
+        .iter()
+        .map(|r| r.canonicalize().unwrap_or_else(|_| normalize_lexically(r)))
+        .collect()
+}
+
+/// Resolve an existing target path (or its nearest existing ancestor for
+/// not-yet-created output files) so symlinks planted inside an allowed root
+/// that point outside of it are caught before any read or write.
+fn resolve_with_existing_ancestor(path: &Path) -> Result<PathBuf, String> {
+    let normalized = normalize_lexically(path);
+    if normalized.exists() {
+        return normalized
+            .canonicalize()
+            .map_err(|e| format!("Failed to resolve {}: {}", path.display(), e));
+    }
+
+    let mut suffix: Vec<std::ffi::OsString> = Vec::new();
+    let mut cursor = normalized.as_path();
+    while let Some(parent) = cursor.parent() {
+        if let Some(name) = cursor.file_name() {
+            suffix.push(name.to_os_string());
+        }
+        if parent.exists() {
+            let mut base = parent
+                .canonicalize()
+                .map_err(|e| format!("Failed to resolve {}: {}", path.display(), e))?;
+            for part in suffix.iter().rev() {
+                base.push(part);
+            }
+            return Ok(base);
+        }
+        cursor = parent;
+    }
+    Ok(normalized)
+}
+
+fn validate_path_in_roots(path_str: &str, roots: &[PathBuf], must_exist: bool) -> Result<PathBuf, String> {
+    let requested = Path::new(path_str);
+    if !requested.is_absolute() {
+        return Err(format!("Path must be absolute: {}", path_str));
+    }
+    let normalized_roots: Vec<PathBuf> = roots.iter().map(|r| normalize_lexically(r)).collect();
+    let canonical_roots = canonicalize_roots(roots);
+    let normalized = normalize_lexically(requested);
+    if !is_contained(&normalized, &normalized_roots) && !is_contained(&normalized, &canonical_roots) {
+        return Err(format!("Path is outside the app's allowed directories: {}", path_str));
+    }
+
+    let resolved = if must_exist {
+        requested
+            .canonicalize()
+            .map_err(|e| format!("Failed to read {}: {}", path_str, e))?
+    } else {
+        resolve_with_existing_ancestor(requested)?
+    };
+    if !is_contained(&resolved, &canonical_roots) && !is_contained(&resolved, &normalized_roots) {
+        return Err(format!("Path is outside the app's allowed directories: {}", path_str));
+    }
+    Ok(resolved)
+}
+
+const ALLOWED_BRIDGE_COMMANDS: &[&str] = &[
+    "validate_manifest",
+    "resolve_manifest",
+    "read_wallet_addresses",
+    "stamp_manifest",
+    "mint_release",
+    "verify_release",
+    "create_access_policy",
+    "check_holder",
+    "grant_access",
+    "recover_release",
+    "verify_recovery",
+    "create_governance_policy",
+    "propose_payout",
+    "decide_payout",
+    "execute_payout",
+    "verify_payout",
+];
+
+const ENGINE_PATH_KEYS: &[&str] = &[
+    "path",
+    "manifestPath",
+    "walletsPath",
+    "receiptPath",
+    "policyPath",
+    "proposalPath",
+    "decisionPath",
+    "executionPath",
+    "bundlePath",
+    "outputPath",
+];
+
+/// Validate `engine_call` command name and every filesystem path parameter
+/// against `allowed_roots` BEFORE spawning the Node.js bridge worker.
+fn validate_engine_call_paths(
+    command: &str,
+    params: &Value,
+    roots: &[PathBuf],
+) -> Result<(), String> {
+    if !ALLOWED_BRIDGE_COMMANDS.contains(&command) {
+        return Err(format!("Unknown bridge command: {}", command));
+    }
+    let Some(obj) = params.as_object() else {
+        return Err("Bridge params must be a JSON object".to_string());
+    };
+
+    for (key, value) in obj {
+        if value.is_null() {
+            continue;
+        }
+        let lower = key.to_ascii_lowercase();
+        let is_path_key = ENGINE_PATH_KEYS.contains(&key.as_str())
+            || lower.ends_with("path")
+            || lower.ends_with("file")
+            || lower.ends_with("dir");
+        if !is_path_key {
+            continue;
+        }
+
+        let Some(path_str) = value.as_str() else {
+            return Err(format!("Path parameter '{}' must be a string", key));
+        };
+        if path_str.is_empty() {
+            return Err(format!("Path parameter '{}' must not be empty", key));
+        }
+        // Output paths may not exist yet; existing targets & ancestors are
+        // canonicalized inside validate_path_in_roots to block symlink escapes.
+        validate_path_in_roots(path_str, roots, false)?;
+    }
+    Ok(())
+}
+
 /// Read a file from disk and return its contents as a string. The path is
 /// restricted to the app's allow-listed directories — see F-f5a82670.
-/// This used to call std::fs::read_to_string on a caller-supplied path
-/// with zero validation, bypassing the tauri-plugin-fs scope entirely and
-/// (combined with the app's null CSP) letting anything that ever runs in
-/// the webview read arbitrary files the OS user account can access.
+/// Runs blocking filesystem I/O on a dedicated blocking pool thread so Tokio
+/// worker threads stay responsive for concurrent desktop IPC.
 #[tauri::command]
 pub async fn load_file(app: tauri::AppHandle, path: String) -> Result<String, String> {
-    let requested = Path::new(&path);
-    if !requested.is_absolute() {
-        return Err(format!("Path must be absolute: {}", path));
-    }
-
     let roots = allowed_roots(&app);
-    if !is_contained(&normalize_lexically(requested), &roots) {
-        return Err(format!("Path is outside the app's allowed directories: {}", path));
-    }
-
-    // The read target must already exist — canonicalize it too, so a
-    // symlink planted inside an allowed root but pointing outside of it
-    // is also caught, not just a lexical ".." in the string itself.
-    let canonical = requested
-        .canonicalize()
-        .map_err(|e| format!("Failed to read {}: {}", path, e))?;
-    if !is_contained(&canonical, &roots) {
-        return Err(format!("Path is outside the app's allowed directories: {}", path));
-    }
-
-    std::fs::read_to_string(&canonical).map_err(|e| format!("Failed to read {}: {}", path, e))
+    tauri::async_runtime::spawn_blocking(move || {
+        let canonical = validate_path_in_roots(&path, &roots, true)?;
+        std::fs::read_to_string(&canonical).map_err(|e| format!("Failed to read {}: {}", path, e))
+    })
+    .await
+    .map_err(|e| format!("Background read task failed: {}", e))?
 }
 
 /// Write content to a file on disk. The path is restricted to the app's
-/// allow-listed directories — see F-f5a82670. Note: unlike load_file, the
-/// target may not exist yet, so containment here relies on lexical
-/// normalization rather than canonicalize() — a symlink planted inside an
-/// allowed root's existing ancestor directories is a known, narrower
-/// residual risk shared with essentially any "create a new file under an
-/// allowed root" check, since a not-yet-existing path cannot be
-/// canonicalized.
+/// allow-listed directories — see F-f5a82670. Runs on Tokio's blocking pool.
 #[tauri::command]
 pub async fn save_file(app: tauri::AppHandle, path: String, content: String) -> Result<(), String> {
-    let requested = Path::new(&path);
-    if !requested.is_absolute() {
-        return Err(format!("Path must be absolute: {}", path));
-    }
-
     let roots = allowed_roots(&app);
-    let normalized = normalize_lexically(requested);
-    if !is_contained(&normalized, &roots) {
-        return Err(format!("Path is outside the app's allowed directories: {}", path));
-    }
-
-    // Ensure parent directory exists
-    if let Some(parent) = normalized.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create directory: {}", e))?;
-    }
-    std::fs::write(&normalized, &content).map_err(|e| format!("Failed to write {}: {}", path, e))
+    tauri::async_runtime::spawn_blocking(move || {
+        let resolved = validate_path_in_roots(&path, &roots, false)?;
+        if let Some(parent) = resolved.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Failed to create directory: {}", e))?;
+        }
+        std::fs::write(&resolved, &content).map_err(|e| format!("Failed to write {}: {}", path, e))
+    })
+    .await
+    .map_err(|e| format!("Background write task failed: {}", e))?
 }
 
 /// The pure part of save_file_atomic — no AppHandle needed, which is
@@ -436,23 +555,18 @@ fn write_file_atomic(target: &Path, content: &str) -> std::io::Result<()> {
 /// directories, same as path_containment_tests above it.
 #[tauri::command]
 pub async fn save_file_atomic(app: tauri::AppHandle, path: String, content: String) -> Result<(), String> {
-    let requested = Path::new(&path);
-    if !requested.is_absolute() {
-        return Err(format!("Path must be absolute: {}", path));
-    }
-
     let roots = allowed_roots(&app);
-    let normalized = normalize_lexically(requested);
-    if !is_contained(&normalized, &roots) {
-        return Err(format!("Path is outside the app's allowed directories: {}", path));
-    }
-
-    if let Some(parent) = normalized.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create directory: {}", e))?;
-    }
-
-    write_file_atomic(&normalized, &content).map_err(|e| format!("Failed to write {}: {}", path, e))
+    tauri::async_runtime::spawn_blocking(move || {
+        let resolved = validate_path_in_roots(&path, &roots, false)?;
+        if let Some(parent) = resolved.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Failed to create directory: {}", e))?;
+        }
+        write_file_atomic(&resolved, &content)
+            .map_err(|e| format!("Failed to write {}: {}", path, e))
+    })
+    .await
+    .map_err(|e| format!("Background atomic write task failed: {}", e))?
 }
 
 #[cfg(test)]
@@ -622,14 +736,85 @@ mod path_containment_tests {
     }
 }
 
+#[cfg(test)]
+mod engine_call_path_containment_tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn rejects_engine_call_read_and_write_paths_outside_allowed_roots() {
+        let tmp = std::env::temp_dir();
+        let allowed = tmp.join(format!("capsule-eng-allowed-{}", std::process::id()));
+        let outside = tmp.join(format!("capsule-eng-outside-{}", std::process::id()));
+        fs::create_dir_all(&allowed).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+
+        let roots = vec![allowed.clone()];
+        let outside_manifest = outside.join("manifest.json");
+        let outside_output = outside.join("out.json");
+        let inside_manifest = allowed.join("manifest.json");
+
+        assert!(validate_engine_call_paths(
+            "validate_manifest",
+            &serde_json::json!({ "path": outside_manifest }),
+            &roots
+        )
+        .is_err());
+
+        assert!(validate_engine_call_paths(
+            "create_governance_policy",
+            &serde_json::json!({ "manifestPath": inside_manifest, "outputPath": outside_output }),
+            &roots
+        )
+        .is_err());
+
+        let traversal = allowed.join("..").join("outside.json");
+        assert!(validate_engine_call_paths(
+            "verify_payout",
+            &serde_json::json!({ "policyPath": traversal }),
+            &roots
+        )
+        .is_err());
+
+        assert!(validate_engine_call_paths(
+            "unknown_cmd",
+            &serde_json::json!({}),
+            &roots
+        )
+        .is_err());
+
+        fs::remove_dir_all(&allowed).ok();
+        fs::remove_dir_all(&outside).ok();
+    }
+
+    #[test]
+    fn accepts_engine_call_paths_inside_allowed_roots() {
+        let tmp = std::env::temp_dir();
+        let allowed = tmp.join(format!("capsule-eng-ok-{}", std::process::id()));
+        fs::create_dir_all(&allowed).unwrap();
+        let roots = vec![allowed.clone()];
+        let inside_manifest = allowed.join("manifest.json");
+        let inside_output = allowed.join("nested").join("policy.json");
+
+        assert!(validate_engine_call_paths(
+            "create_governance_policy",
+            &serde_json::json!({
+                "manifestPath": inside_manifest,
+                "outputPath": inside_output,
+                "treasuryAddress": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+                "threshold": 1
+            }),
+            &roots
+        )
+        .is_ok());
+
+        fs::remove_dir_all(&allowed).ok();
+    }
+}
+
 /// Call the engine bridge worker with a command and parameters.
-/// Dev: spawns `npx tsx app/bridge-worker.ts` from the monorepo.
-/// Production: spawns `node bridge-worker.cjs` from the resource directory.
-///
-/// F-10b68454: the spawned child's PID is tracked in `registry` for the
-/// duration of this call (see BridgeWorkerRegistry above for the full
-/// rationale) so lib.rs's window-close handler can know a bridge worker
-/// may still be in flight and ask before killing anything.
+/// Validates all path parameters against `allowed_roots` before spawning and
+/// runs subprocess I/O on Tokio's blocking pool so desktop IPC stays responsive.
 #[tauri::command]
 pub async fn engine_call(
     app: tauri::AppHandle,
@@ -638,41 +823,46 @@ pub async fn engine_call(
     params: Value,
 ) -> Result<Value, String> {
     let (program, args, working_dir) = resolve_bridge(&app)?;
+    let roots = allowed_roots(&app);
+    validate_engine_call_paths(&command, &params, &roots)?;
+
+    let allowed_roots_json = serde_json::to_string(
+        &roots
+            .iter()
+            .map(|r| r.to_string_lossy().to_string())
+            .collect::<Vec<_>>(),
+    )
+    .map_err(|e| e.to_string())?;
 
     let input = serde_json::json!({
         "command": command,
         "params": params,
     });
     let input_str = serde_json::to_string(&input).map_err(|e| e.to_string())?;
+    let registry_clone = registry.inner().clone();
 
-    // Spawn the bridge worker process
-    let mut child = Command::new(&program)
-        .args(&args)
-        .current_dir(&working_dir)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("Failed to spawn bridge worker ({}): {}", program, e))?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut child = Command::new(&program)
+            .args(&args)
+            .current_dir(&working_dir)
+            .env("CAPSULE_ALLOWED_ROOTS", &allowed_roots_json)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("Failed to spawn bridge worker ({}): {}", program, e))?;
 
-    let pid = child.id();
-    registry.track(pid);
+        let pid = child.id();
+        registry_clone.track(pid);
+        let _guard = TrackedPidGuard {
+            registry: registry_clone,
+            pid,
+        };
 
-    // F-10b68454: the rest of this call's existing logic (unchanged)
-    // lives inside this closure so `registry.untrack(pid)` below runs
-    // exactly ONCE regardless of which path the closure returns through
-    // — success, or any of the several `?`-propagated failures inside it
-    // — instead of needing to be duplicated at every one of those return
-    // points, which is the kind of thing that's easy to miss (leaving a
-    // PID stuck "in flight" forever) in code nobody here can compile-
-    // check before it ships.
-    let result: Result<Value, String> = (|| {
-        // Write command JSON to stdin
         if let Some(mut stdin) = child.stdin.take() {
             stdin
                 .write_all(input_str.as_bytes())
                 .map_err(|e| format!("Failed to write to bridge stdin: {}", e))?;
-            // Drop stdin to signal EOF
         }
 
         let output = child
@@ -682,7 +872,6 @@ pub async fn engine_call(
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
 
-        // Parse the JSON response
         let response: Value = serde_json::from_str(&stdout).map_err(|e| {
             format!(
                 "Bridge returned invalid JSON: {}. stdout: '{}', stderr: '{}'",
@@ -690,12 +879,8 @@ pub async fn engine_call(
             )
         })?;
 
-        // Check the ok/error envelope
         match response.get("ok").and_then(|v| v.as_bool()) {
-            Some(true) => Ok(response
-                .get("data")
-                .cloned()
-                .unwrap_or(Value::Null)),
+            Some(true) => Ok(response.get("data").cloned().unwrap_or(Value::Null)),
             Some(false) => {
                 let error = response
                     .get("error")
@@ -705,10 +890,9 @@ pub async fn engine_call(
             }
             None => Err(format!("Unexpected bridge response: {}", stdout)),
         }
-    })();
-
-    registry.untrack(pid);
-    result
+    })
+    .await
+    .map_err(|e| format!("Bridge worker task failed: {}", e))?
 }
 
 /// Kill every tracked bridge-worker process and exit the app

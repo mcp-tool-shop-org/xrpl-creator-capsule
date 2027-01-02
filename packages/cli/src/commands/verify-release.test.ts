@@ -17,13 +17,13 @@ import {
 // and never call verifyRelease() itself, so this mock does not affect them.)
 vi.mock("@capsule/xrpl", () => ({
   verifyAuthorizedMinter: vi.fn(),
-  readNftFromLedger: vi.fn(),
+  readNftsFromLedger: vi.fn(),
 }));
 
 import { verifyRelease } from "./verify-release.js";
-import { verifyAuthorizedMinter, readNftFromLedger } from "@capsule/xrpl";
+import { verifyAuthorizedMinter, readNftsFromLedger } from "@capsule/xrpl";
 const mockVerifyMinter = vi.mocked(verifyAuthorizedMinter);
-const mockReadNft = vi.mocked(readNftFromLedger);
+const mockReadNfts = vi.mocked(readNftsFromLedger);
 
 const FIXTURE_PATH = resolve(
   import.meta.dirname,
@@ -329,35 +329,29 @@ describe("verify-release — full-set chain verification (multi-edition)", () =>
     const expectedUri = convertStringToHex(manifest.metadataEndpoint);
     const expectedFee = Math.round(manifest.transferFeePercent * 1000);
 
-    // Edition 1 (index 0) is genuinely on-chain; edition 2 (TOKEN_B) is
+    // Edition 1 (index 0) and 3 are genuinely on-chain; edition 2 (TOKEN_B) is
     // fabricated in the receipt and was never actually minted.
-    mockReadNft.mockImplementation(async (_account: string, tokenId: string) => {
-      if (tokenId === TOKEN_B) return null;
-      return {
-        nftTokenId: tokenId,
-        issuer: CHAIN_ISSUER,
-        uri: expectedUri,
-        flags: 8,
-        transferFee: expectedFee,
-        taxon: 0,
-      };
-    });
+    mockReadNfts.mockResolvedValueOnce(
+      new Map([
+        [TOKEN_A, { nftTokenId: TOKEN_A, issuer: CHAIN_ISSUER, uri: expectedUri, flags: 8, transferFee: expectedFee, taxon: 0 }],
+        [TOKEN_C, { nftTokenId: TOKEN_C, issuer: CHAIN_ISSUER, uri: expectedUri, flags: 8, transferFee: expectedFee, taxon: 0 }],
+      ])
+    );
 
     const result = await verifyRelease(manifestPath, receiptPath);
 
     expect(result.passed).toBe(false);
     const existsCheck = result.checks.find((c) => c.name === "chain-nft-exists");
     expect(existsCheck?.passed).toBe(false);
-    // Must name the actual gap (2 of 3), not silently report success because
-    // edition 1 alone looked fine.
     expect(existsCheck?.detail).toContain("2/3");
 
-    // readNftFromLedger must actually have been asked about every edition,
-    // not just the first.
-    const checkedTokenIds = mockReadNft.mock.calls.map((call) => call[1]);
-    expect(checkedTokenIds).toContain(TOKEN_A);
-    expect(checkedTokenIds).toContain(TOKEN_B);
-    expect(checkedTokenIds).toContain(TOKEN_C);
+    // Batched lookup called ONCE for all 3 editions instead of 2*N separate scans
+    expect(mockReadNfts).toHaveBeenCalledTimes(1);
+    expect(mockReadNfts).toHaveBeenCalledWith(
+      [CHAIN_OPERATOR, CHAIN_ISSUER],
+      [TOKEN_A, TOKEN_B, TOKEN_C],
+      "testnet"
+    );
   });
 
   it("still passes when every edition of a legitimate multi-edition release is confirmed on-chain", async () => {
@@ -368,14 +362,13 @@ describe("verify-release — full-set chain verification (multi-edition)", () =>
     const expectedUri = convertStringToHex(manifest.metadataEndpoint);
     const expectedFee = Math.round(manifest.transferFeePercent * 1000);
 
-    mockReadNft.mockImplementation(async (_account: string, tokenId: string) => ({
-      nftTokenId: tokenId,
-      issuer: CHAIN_ISSUER,
-      uri: expectedUri,
-      flags: 8,
-      transferFee: expectedFee,
-      taxon: 0,
-    }));
+    mockReadNfts.mockResolvedValueOnce(
+      new Map([
+        [TOKEN_A, { nftTokenId: TOKEN_A, issuer: CHAIN_ISSUER, uri: expectedUri, flags: 8, transferFee: expectedFee, taxon: 0 }],
+        [TOKEN_B, { nftTokenId: TOKEN_B, issuer: CHAIN_ISSUER, uri: expectedUri, flags: 8, transferFee: expectedFee, taxon: 0 }],
+        [TOKEN_C, { nftTokenId: TOKEN_C, issuer: CHAIN_ISSUER, uri: expectedUri, flags: 8, transferFee: expectedFee, taxon: 0 }],
+      ])
+    );
 
     const result = await verifyRelease(manifestPath, receiptPath);
 
@@ -383,6 +376,7 @@ describe("verify-release — full-set chain verification (multi-edition)", () =>
     const existsCheck = result.checks.find((c) => c.name === "chain-nft-exists");
     expect(existsCheck?.passed).toBe(true);
     expect(existsCheck?.detail).toContain("3/3");
+    expect(mockReadNfts).toHaveBeenCalledTimes(1);
     for (const check of result.checks) {
       expect(check.passed).toBe(true);
     }
