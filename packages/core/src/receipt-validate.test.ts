@@ -104,6 +104,22 @@ describe("assertReceipt", () => {
     receipt.xrpl.mintTxHashes = ["x"];
     expect(() => assertReceipt(receipt)).toThrow("must equal");
   });
+
+  it("throws when nftTokenIds contains duplicate token IDs ([922578ef])", () => {
+    const receipt = makeValidReceipt();
+    receipt.release.editionSize = 3;
+    receipt.xrpl.nftTokenIds = ["DUP_TOKEN", "DUP_TOKEN", "DUP_TOKEN"];
+    receipt.xrpl.mintTxHashes = ["TX_1", "TX_2", "TX_3"];
+    expect(() => assertReceipt(receipt)).toThrow(/unique NFTokenIDs/i);
+  });
+
+  it("throws when mintTxHashes contains duplicate transaction hashes ([922578ef])", () => {
+    const receipt = makeValidReceipt();
+    receipt.release.editionSize = 2;
+    receipt.xrpl.nftTokenIds = ["TOK_1", "TOK_2"];
+    receipt.xrpl.mintTxHashes = ["DUP_TX", "DUP_TX"];
+    expect(() => assertReceipt(receipt)).toThrow(/unique transaction hashes/i);
+  });
 });
 
 describe("computeReceiptHash", () => {

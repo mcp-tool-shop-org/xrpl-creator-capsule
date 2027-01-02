@@ -2,11 +2,23 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ReleaseManifest } from "@capsule/core";
 import { generateWalletPair, type WalletPair } from "./wallet.js";
 
-const { mockConnect, mockDisconnect, mockSubmitAndWait } = vi.hoisted(() => {
+const {
+  mockConnect,
+  mockDisconnect,
+  mockSubmitAndWait,
+  mockAutofill,
+  mockSubmit,
+  mockRequest,
+  usePipelineMock,
+} = vi.hoisted(() => {
   return {
     mockConnect: vi.fn(),
     mockDisconnect: vi.fn(),
     mockSubmitAndWait: vi.fn(),
+    mockAutofill: vi.fn(),
+    mockSubmit: vi.fn(),
+    mockRequest: vi.fn(),
+    usePipelineMock: { value: false },
   };
 });
 
@@ -14,11 +26,19 @@ vi.mock("xrpl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("xrpl")>();
   return {
     ...actual,
-    Client: vi.fn().mockImplementation(function () { return ({
-      connect: mockConnect,
-      disconnect: mockDisconnect,
-      submitAndWait: mockSubmitAndWait,
-    }); }),
+    Client: vi.fn().mockImplementation(function () {
+      const base: Record<string, unknown> = {
+        connect: mockConnect,
+        disconnect: mockDisconnect,
+        submitAndWait: mockSubmitAndWait,
+      };
+      if (usePipelineMock.value) {
+        base.autofill = mockAutofill;
+        base.submit = mockSubmit;
+        base.request = mockRequest;
+      }
+      return base;
+    }),
   };
 });
 
@@ -143,9 +163,13 @@ function pageSplitSuccessTx(newTokenId: string, hash: string) {
 }
 
 beforeEach(() => {
+  usePipelineMock.value = false;
   mockConnect.mockReset().mockResolvedValue(undefined);
   mockDisconnect.mockReset().mockResolvedValue(undefined);
   mockSubmitAndWait.mockReset();
+  mockAutofill.mockReset();
+  mockSubmit.mockReset();
+  mockRequest.mockReset();
 });
 
 describe("mintRelease", () => {
@@ -377,5 +401,126 @@ describe("mintRelease — buildTokenUri's 256-byte limit", () => {
     );
     expect(mockConnect).not.toHaveBeenCalled();
     expect(mockSubmitAndWait).not.toHaveBeenCalled();
+  });
+});
+
+describe("mintRelease — pipelined multi-edition batching ([477f5026])", () => {
+  it("pipelines 10 editions across 2 autofill windows with sequential Sequence numbers", async () => {
+    usePipelineMock.value = true;
+    const pair = generateWalletPair();
+    const manifest = makeManifest(pair, { editionSize: 10 });
+
+    let nextSeq = 100;
+    mockAutofill.mockImplementation(async (tx: Record<string, unknown>) => {
+      const seq = nextSeq;
+      nextSeq += 8;
+      return {
+        ...tx,
+        Fee: "12",
+        Sequence: seq,
+        LastLedgerSequence: 5000,
+      };
+    });
+
+    mockSubmit.mockResolvedValue({
+      result: { engine_result: "tesSUCCESS" },
+    });
+
+    let validatedCounter = 0;
+    mockRequest.mockImplementation(async (req: { command: string; transaction?: string }) => {
+      if (req.command === "tx") {
+        validatedCounter++;
+        return {
+          result: {
+            hash: req.transaction,
+            validated: true,
+            meta: {
+              TransactionResult: "tesSUCCESS",
+              AffectedNodes: [
+                {
+                  CreatedNode: {
+                    NewFields: {
+                      NFTokens: [{ NFToken: { NFTokenID: `PIPE_NFT_${validatedCounter}` } }],
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        };
+      }
+      return { result: { ledger_current_index: 5001 } };
+    });
+
+    const result = await mintRelease(manifest, pair, "testnet");
+
+    expect(result.tokenIds).toHaveLength(10);
+    expect(result.txHashes).toHaveLength(10);
+    expect(new Set(result.tokenIds).size).toBe(10);
+    // 10 editions with window size 8 -> only 2 autofills instead of 10
+    expect(mockAutofill).toHaveBeenCalledTimes(2);
+    expect(mockSubmit).toHaveBeenCalledTimes(10);
+    expect(mockSubmitAndWait).not.toHaveBeenCalled();
+    expect(mockDisconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves confirmed sibling editions in PartialMintError when one tx in a window fails", async () => {
+    usePipelineMock.value = true;
+    const pair = generateWalletPair();
+    const manifest = makeManifest(pair, { editionSize: 3 });
+
+    mockAutofill.mockImplementation(async (tx: Record<string, unknown>) => ({
+      ...tx,
+      Fee: "12",
+      Sequence: 200,
+      LastLedgerSequence: 5000,
+    }));
+    mockSubmit.mockResolvedValue({ result: { engine_result: "tesSUCCESS" } });
+
+    let call = 0;
+    mockRequest.mockImplementation(async (req: { command: string; transaction?: string }) => {
+      if (req.command === "tx") {
+        call++;
+        if (call === 2) {
+          return {
+            result: {
+              hash: req.transaction,
+              validated: true,
+              meta: { TransactionResult: "tecINSUFFICIENT_RESERVE" },
+            },
+          };
+        }
+        return {
+          result: {
+            hash: req.transaction,
+            validated: true,
+            meta: {
+              TransactionResult: "tesSUCCESS",
+              AffectedNodes: [
+                {
+                  CreatedNode: {
+                    NewFields: { NFTokens: [{ NFToken: { NFTokenID: `OK_NFT_${call}` } }] },
+                  },
+                },
+              ],
+            },
+          },
+        };
+      }
+      return { result: { ledger_current_index: 5001 } };
+    });
+
+    let caught: unknown;
+    try {
+      await mintRelease(manifest, pair, "testnet");
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(PartialMintError);
+    const partial = caught as PartialMintError;
+    // Both sibling mints (#1 and #3) that landed on-ledger are preserved!
+    expect(partial.tokenIds).toHaveLength(2);
+    expect(partial.txHashes).toHaveLength(2);
+    expect(mockDisconnect).toHaveBeenCalledTimes(1);
   });
 });

@@ -78,47 +78,32 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 5,
+      "added": 2,
       "assigned": 0,
-      "changed": 22,
+      "changed": 44,
       "moved": 0,
-      "parts": 7,
+      "parts": 6,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "CI now also runs packages/core/src/fuzz.property.test.ts.",
+        "sentence": "CI now also runs app/src/components/a11y-remediation.test.tsx.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "packages/core/src/fuzz.property.test.ts"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`19 18 * * 3`), Wednesday at 18:19 UTC; or by hand. It runs no file this map can see.",
-        "subjects": [
-          ".github/workflows/scorecard.yml"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "app/ is now read by CONTRIBUTING.md.",
-        "subjects": [
-          "app/",
-          "CONTRIBUTING.md"
+          "app/src/components/a11y-remediation.test.tsx"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "5 files added and 22 changed content, across 7 parts.",
+        "sentence": "2 files added and 44 changed content, across 6 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "e28a310941b84de4e0014dd87f1b32d55bca53f9",
-      "generatedAt": "2026-12-05T18:24:59.806Z"
+      "commit": "4bc5197defae3256577fad5420a8d44dc5de0114",
+      "generatedAt": "2026-12-07T22:19:33.687Z"
     },
     "unchanged": false
   },
@@ -127,9 +112,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "4bc5197defae3256577fad5420a8d44dc5de0114",
+  "commit": "2aa01f35f1ff8b35aed610f9a15eb40b88c59cf3",
   "defaultBranch": "main",
-  "derived": "12 parts, mostly TypeScript (184 files), Rust (4), CSS (3), JavaScript (2), Astro (1), HTML (1) and shell (1). Work enters through 4 doors; the busiest is CI, which reaches 8 parts. It deploys a site to GitHub Pages. People install the capsule-desktop desktop app.",
+  "derived": "12 parts, mostly TypeScript (186 files), Rust (4), CSS (3), JavaScript (2), Astro (1), HTML (1) and shell (1). Work enters through 4 doors; the busiest is CI, which reaches 8 parts. It deploys a site to GitHub Pages. People install the capsule-desktop desktop app.",
   "doors": [
     {
       "builds": [
@@ -159,7 +144,7 @@
         {
           "boundary": "app",
           "depth": 0,
-          "files": 71
+          "files": 72
         },
         {
           "boundary": "artifacts",
@@ -194,7 +179,7 @@
         {
           "boundary": "xrpl",
           "depth": 0,
-          "files": 17
+          "files": 18
         }
       ],
       "runs": [
@@ -263,7 +248,7 @@
         "packages/xrpl/src/wallet.test.ts"
       ],
       "runsCount": 63,
-      "runsMore": 112,
+      "runsMore": 113,
       "sends": [
         "uploads coverage to Codecov",
         "builds app/src-tauri/src/main.rs, packages/cli/src/, packages/core/src/, packages/storage/src/, packages/xaman/src/ and packages/xrpl/src/ into MSI and NSIS installers and uploads them to the release, on a release event"
@@ -423,12 +408,12 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-07T22:19:33.687Z",
+  "generatedAt": "2027-01-02T05:03:56.004Z",
   "limits": [
-    "4 imports could not be resolved: `app/bridge-worker-commands.ts` imports `xrpl`, which is not declared; `app/bridge-worker-mint-persist.test.ts` imports `xrpl`, which is not declared; `app/bridge-worker-verify-release.test.ts` imports `xrpl`, which is not declared; and 1 more.",
+    "5 imports could not be resolved: `app/bridge-worker-commands.ts` imports `xrpl`, which is not declared; `app/bridge-worker-governance.test.ts` imports `xrpl`, which is not declared; `app/bridge-worker-mint-persist.test.ts` imports `xrpl`, which is not declared; and 2 more.",
     "6 writes and 15 reads use paths built at run time and are not named here.",
     "1 write goes to places this repository does not track, so it is not listed as generated.",
-    "23 writes and 37 reads go to a path their caller passes, not to this repository.",
+    "23 writes and 41 reads go to a path their caller passes, not to this repository.",
     "1 command is built at run time and not followed, and it is in tests.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
@@ -467,9 +452,9 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 78,
+  "testFiles": 79,
   "testedBy": {
-    "app": 27,
+    "app": 28,
     "cli": 23,
     "core": 36,
     "storage": 13,

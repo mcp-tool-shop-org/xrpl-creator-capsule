@@ -69,11 +69,72 @@ function percentToTransferFee(percent: number): number {
   return Math.round(percent * 1000);
 }
 
+/** Maximum NFTokenMint transactions pipelined per XRPL ledger window.
+ *  XRPL accounts accept up to ~8 queued transactions per ledger close, so
+ *  pipelining windows of 8 cuts multi-edition mint latency & autofill RPCs
+ *  by ~8x while keeping sequence tracking and PartialMintError recovery exact. */
+export const MINT_PIPELINE_WINDOW = 8;
+
+const VALIDATION_POLL_INTERVAL_MS = 1000;
+
+interface PipelineClient extends Client {
+  autofill: Client["autofill"];
+  submit: Client["submit"];
+  request: Client["request"];
+}
+
+function supportsPipelining(client: Client): client is PipelineClient {
+  const c = client as unknown as Record<string, unknown>;
+  return (
+    typeof c.autofill === "function" &&
+    typeof c.submit === "function" &&
+    typeof c.request === "function"
+  );
+}
+
+async function waitForValidatedTx(
+  client: PipelineClient,
+  hash: string,
+  lastLedgerSequence: number
+): Promise<{ hash: string; meta: unknown }> {
+  for (;;) {
+    try {
+      const txResp = await client.request({ command: "tx", transaction: hash });
+      const res = txResp.result as unknown as {
+        validated?: boolean;
+        meta?: unknown;
+        hash?: string;
+      };
+      if (res.validated) {
+        return { hash: res.hash ?? hash, meta: res.meta };
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!msg.includes("txnNotFound")) {
+        throw err;
+      }
+    }
+
+    const ledgerResp = await client.request({ command: "ledger_current" });
+    const currentIndex = (ledgerResp.result as unknown as { ledger_current_index?: number })
+      .ledger_current_index;
+    if (typeof currentIndex === "number" && currentIndex > lastLedgerSequence) {
+      throw new Error(
+        `Transaction ${hash} expired past LastLedgerSequence ${lastLedgerSequence}`
+      );
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, VALIDATION_POLL_INTERVAL_MS));
+  }
+}
+
 /**
  * Mint all editions for a release.
  *
  * Uses the operator wallet (authorized minter) to mint on behalf of the issuer.
- * Each edition is a separate NFTokenMint transaction.
+ * Multi-edition releases pipeline up to MINT_PIPELINE_WINDOW sequence-assigned
+ * NFTokenMint transactions per ledger close (with a single autofill per window)
+ * instead of awaiting each edition sequentially across separate ledger closes.
  */
 export async function mintRelease(
   manifest: ReleaseManifest,
@@ -104,6 +165,135 @@ export async function mintRelease(
 
   try {
     await client.connect();
+
+    // Multi-edition pipelined submission when the XRPL client supports
+    // autofill + submit + tx polling (all real xrpl.Client instances).
+    if (manifest.editionSize > 1 && supportsPipelining(client)) {
+      let editionOffset = 0;
+      while (editionOffset < manifest.editionSize) {
+        const windowSize = Math.min(
+          MINT_PIPELINE_WINDOW,
+          manifest.editionSize - editionOffset
+        );
+        try {
+          const baseTx = {
+            TransactionType: "NFTokenMint" as const,
+            Account: pair.operator.address,
+            Issuer: pair.issuer.address,
+            URI: uri,
+            Flags: 0x00000008,
+            TransferFee: transferFee,
+            NFTokenTaxon: 0,
+          };
+          const prepared = (await client.autofill(baseTx)) as typeof baseTx & {
+            Sequence?: number;
+            LastLedgerSequence?: number;
+            Fee?: string;
+          };
+          const baseSequence = prepared.Sequence;
+          const baseLastLedger =
+            (prepared.LastLedgerSequence ?? 0) + Math.max(20, windowSize * 2);
+          if (typeof baseSequence !== "number") {
+            throw new Error("autofill did not return a numeric Sequence");
+          }
+
+          // Sign the whole window locally with sequential Sequence numbers
+          const signedWindow = Array.from({ length: windowSize }, (_, idx) => {
+            const txObj = {
+              ...prepared,
+              Sequence: baseSequence + idx,
+              LastLedgerSequence: baseLastLedger,
+            };
+            return {
+              editionIndex: editionOffset + idx,
+              signed: pair.operator.sign(txObj),
+            };
+          });
+
+          // Submit all transactions in this window concurrently
+          const submitResults = await Promise.all(
+            signedWindow.map(async (item) => {
+              const resp = await client.submit(item.signed.tx_blob);
+              const engineResult = (
+                resp.result as unknown as { engine_result?: string }
+              ).engine_result;
+              // Allow tesSUCCESS, terQUEUED, and terPRE_SEQ (out-of-order concurrent arrival)
+              if (
+                engineResult &&
+                engineResult !== "tesSUCCESS" &&
+                engineResult !== "terQUEUED" &&
+                engineResult !== "terPRE_SEQ"
+              ) {
+                throw new Error(
+                  `Mint ${item.editionIndex + 1}/${manifest.editionSize} preliminary failure: ${engineResult}`
+                );
+              }
+              return item;
+            })
+          );
+
+          // Wait concurrently for every submitted tx in this window to validate
+          const settled = await Promise.allSettled(
+            submitResults.map(async (item) => {
+              const validated = await waitForValidatedTx(
+                client,
+                item.signed.hash,
+                baseLastLedger
+              );
+              const meta = validated.meta;
+              if (typeof meta !== "object" || meta === null) {
+                throw new Error(
+                  `Mint ${item.editionIndex + 1}/${manifest.editionSize}: no transaction metadata`
+                );
+              }
+              const metaObj = meta as unknown as Record<string, unknown>;
+              if (metaObj.TransactionResult !== "tesSUCCESS") {
+                throw new Error(
+                  `Mint ${item.editionIndex + 1}/${manifest.editionSize} failed: ${metaObj.TransactionResult}`
+                );
+              }
+              const nftId = extractNFTokenId(meta);
+              if (!nftId) {
+                throw new Error(
+                  `Mint ${item.editionIndex + 1}/${manifest.editionSize}: could not extract NFTokenID`
+                );
+              }
+              return { nftId, hash: validated.hash };
+            })
+          );
+
+          // Record EVERY confirmed on-chain mint first so a sibling failure never discards it
+          let firstFailure: unknown = null;
+          for (const outcome of settled) {
+            if (outcome.status === "fulfilled") {
+              tokenIds.push(outcome.value.nftId);
+              txHashes.push(outcome.value.hash);
+            } else if (firstFailure === null) {
+              firstFailure = outcome.reason;
+            }
+          }
+          if (firstFailure !== null) {
+            throw firstFailure;
+          }
+
+          editionOffset += windowSize;
+        } catch (err) {
+          throw new PartialMintError(
+            `Mint failed at edition ${editionOffset + 1}/${manifest.editionSize} after ` +
+              `${tokenIds.length} already-confirmed mint(s): ` +
+              `${err instanceof Error ? err.message : String(err)}`,
+            {
+              tokenIds: [...tokenIds],
+              txHashes: [...txHashes],
+              editionSize: manifest.editionSize,
+            },
+            { cause: err }
+          );
+        }
+      }
+
+      return { tokenIds, txHashes, network };
+    }
 
     for (let i = 0; i < manifest.editionSize; i++) {
       try {

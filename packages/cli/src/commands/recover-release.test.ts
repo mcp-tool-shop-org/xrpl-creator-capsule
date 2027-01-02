@@ -16,13 +16,13 @@ import { recoverRelease, buildMintFactsLines } from "./recover-release.js";
 // Mock XRPL chain calls
 vi.mock("@capsule/xrpl", () => ({
   verifyAuthorizedMinter: vi.fn(),
-  readNftFromLedger: vi.fn(),
+  readNftsFromLedger: vi.fn(),
   checkHolder: vi.fn(),
 }));
 
-import { verifyAuthorizedMinter, readNftFromLedger } from "@capsule/xrpl";
+import { verifyAuthorizedMinter, readNftsFromLedger } from "@capsule/xrpl";
 const mockVerifyMinter = vi.mocked(verifyAuthorizedMinter);
-const mockReadNft = vi.mocked(readNftFromLedger);
+const mockReadNfts = vi.mocked(readNftsFromLedger);
 
 let tempDir: string;
 
@@ -112,16 +112,23 @@ function setupChainMocks(nftFound = true) {
   });
 
   if (nftFound) {
-    mockReadNft.mockResolvedValue({
-      nftTokenId: TOKEN_ID,
-      issuer: ISSUER,
-      uri: "hex-encoded-uri",
-      flags: 8,
-      transferFee: 5000,
-      taxon: 0,
-    });
+    mockReadNfts.mockResolvedValue(
+      new Map([
+        [
+          TOKEN_ID,
+          {
+            nftTokenId: TOKEN_ID,
+            issuer: ISSUER,
+            uri: "hex-encoded-uri",
+            flags: 8,
+            transferFee: 5000,
+            taxon: 0,
+          },
+        ],
+      ])
+    );
   } else {
-    mockReadNft.mockResolvedValue(null);
+    mockReadNfts.mockResolvedValue(new Map());
   }
 }
 
@@ -369,18 +376,12 @@ describe("recover-release — chain verification spans every edition", () => {
       expectedOperator: OPERATOR,
       actualMinter: OPERATOR,
     });
-    // Edition 1 is genuinely minted; edition 2 is fabricated/never landed.
-    mockReadNft.mockImplementation(async (_account: string, tokenId: string) => {
-      if (tokenId === MULTI_TOKEN_B) return null;
-      return {
-        nftTokenId: tokenId,
-        issuer: ISSUER,
-        uri: "hex-encoded-uri",
-        flags: 8,
-        transferFee: 5000,
-        taxon: 0,
-      };
-    });
+    mockReadNfts.mockResolvedValueOnce(
+      new Map([
+        [MULTI_TOKEN_A, { nftTokenId: MULTI_TOKEN_A, issuer: ISSUER, uri: "hex-encoded-uri", flags: 8, transferFee: 5000, taxon: 0 }],
+        [MULTI_TOKEN_C, { nftTokenId: MULTI_TOKEN_C, issuer: ISSUER, uri: "hex-encoded-uri", flags: 8, transferFee: 5000, taxon: 0 }],
+      ])
+    );
 
     const result = await recoverRelease(paths.manifestPath, paths.receiptPath);
 
@@ -389,11 +390,12 @@ describe("recover-release — chain verification spans every edition", () => {
     expect(chainSection?.passed).toBe(false);
     expect(chainSection?.lines.some((l) => l.includes("2/3"))).toBe(true);
 
-    // Every edition must actually have been asked about, not just the first.
-    const checkedTokenIds = mockReadNft.mock.calls.map((call) => call[1]);
-    expect(checkedTokenIds).toContain(MULTI_TOKEN_A);
-    expect(checkedTokenIds).toContain(MULTI_TOKEN_B);
-    expect(checkedTokenIds).toContain(MULTI_TOKEN_C);
+    expect(mockReadNfts).toHaveBeenCalledTimes(1);
+    expect(mockReadNfts).toHaveBeenCalledWith(
+      [OPERATOR, ISSUER],
+      [MULTI_TOKEN_A, MULTI_TOKEN_B, MULTI_TOKEN_C],
+      "testnet"
+    );
   });
 
   it("still passes Chain Verification when every edition of a legitimate multi-edition release is confirmed", async () => {
@@ -407,14 +409,13 @@ describe("recover-release — chain verification spans every edition", () => {
       expectedOperator: OPERATOR,
       actualMinter: OPERATOR,
     });
-    mockReadNft.mockImplementation(async (_account: string, tokenId: string) => ({
-      nftTokenId: tokenId,
-      issuer: ISSUER,
-      uri: "hex-encoded-uri",
-      flags: 8,
-      transferFee: 5000,
-      taxon: 0,
-    }));
+    mockReadNfts.mockResolvedValueOnce(
+      new Map([
+        [MULTI_TOKEN_A, { nftTokenId: MULTI_TOKEN_A, issuer: ISSUER, uri: "hex-encoded-uri", flags: 8, transferFee: 5000, taxon: 0 }],
+        [MULTI_TOKEN_B, { nftTokenId: MULTI_TOKEN_B, issuer: ISSUER, uri: "hex-encoded-uri", flags: 8, transferFee: 5000, taxon: 0 }],
+        [MULTI_TOKEN_C, { nftTokenId: MULTI_TOKEN_C, issuer: ISSUER, uri: "hex-encoded-uri", flags: 8, transferFee: 5000, taxon: 0 }],
+      ])
+    );
 
     const result = await recoverRelease(paths.manifestPath, paths.receiptPath);
 
@@ -422,6 +423,7 @@ describe("recover-release — chain verification spans every edition", () => {
     const chainSection = result.reconstruction.sections.find((s) => s.name === "Chain Verification");
     expect(chainSection?.passed).toBe(true);
     expect(chainSection?.lines.some((l) => l.includes("3/3"))).toBe(true);
+    expect(mockReadNfts).toHaveBeenCalledTimes(1);
   });
 });
 

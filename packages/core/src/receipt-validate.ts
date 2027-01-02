@@ -45,6 +45,18 @@ export function assertReceipt(receipt: unknown): IssuanceReceipt {
     );
   }
 
+  if (new Set(r.xrpl.nftTokenIds).size !== r.xrpl.nftTokenIds.length) {
+    invariantErrors.push(
+      `nftTokenIds must contain unique NFTokenIDs (${new Set(r.xrpl.nftTokenIds).size} unique of ${r.xrpl.nftTokenIds.length})`
+    );
+  }
+
+  if (new Set(r.xrpl.mintTxHashes).size !== r.xrpl.mintTxHashes.length) {
+    invariantErrors.push(
+      `mintTxHashes must contain unique transaction hashes (${new Set(r.xrpl.mintTxHashes).size} unique of ${r.xrpl.mintTxHashes.length})`
+    );
+  }
+
   if (invariantErrors.length > 0) {
     throw new Error(
       `Issuance Receipt invariant violation:\n${invariantErrors.map((e) => `  - ${e}`).join("\n")}`

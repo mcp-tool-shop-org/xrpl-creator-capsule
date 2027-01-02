@@ -11,7 +11,7 @@
  * no network mocking is needed (unlike the verify_release/recover_release/
  * grant_access groups).
  */
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,7 +23,31 @@ import {
   type PayoutDecisionReceipt,
   type PayoutExecutionReceipt,
 } from "@capsule/core";
-import { dispatch } from "./bridge-worker-commands";
+
+const { mockConnect, mockDisconnect, mockRequest } = vi.hoisted(() => ({
+  mockConnect: vi.fn(),
+  mockDisconnect: vi.fn(),
+  mockRequest: vi.fn(),
+}));
+
+vi.mock("xrpl", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("xrpl")>();
+  return {
+    ...actual,
+    Client: vi.fn().mockImplementation(function () {
+      return {
+        connect: mockConnect,
+        disconnect: mockDisconnect,
+        request: mockRequest,
+      };
+    }),
+  };
+});
+
+import { dispatch, assertBridgePathsAllowed } from "./bridge-worker-commands";
+
+const TX_HASH_1 = "ABCDEF1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF1234567891";
+const TX_HASH_2 = "ABCDEF1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF1234567892";
 
 const ISSUER = "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh";
 const TREASURY = "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh";
@@ -61,7 +85,37 @@ function makeManifest(): ReleaseManifest {
 describe("bridge-worker dispatch: governance/payout handlers", () => {
   const tmpDirs: string[] = [];
 
+  beforeEach(() => {
+    delete process.env.CAPSULE_ALLOWED_ROOTS;
+    mockConnect.mockReset().mockResolvedValue(undefined);
+    mockDisconnect.mockReset().mockResolvedValue(undefined);
+    mockRequest.mockReset().mockImplementation(async (req: { command: string; transaction?: string }) => {
+      if (req.command === "tx" && req.transaction === TX_HASH_1) {
+        return {
+          result: {
+            hash: TX_HASH_1,
+            validated: true,
+            meta: { TransactionResult: "tesSUCCESS", delivered_amount: "75000000" },
+            tx_json: { TransactionType: "Payment", Account: TREASURY, Destination: ARTIST, Amount: "75000000" },
+          },
+        };
+      }
+      if (req.command === "tx" && req.transaction === TX_HASH_2) {
+        return {
+          result: {
+            hash: TX_HASH_2,
+            validated: true,
+            meta: { TransactionResult: "tesSUCCESS", delivered_amount: "25000000" },
+            tx_json: { TransactionType: "Payment", Account: TREASURY, Destination: PRODUCER, Amount: "25000000" },
+          },
+        };
+      }
+      throw new Error("txnNotFound");
+    });
+  });
+
   afterEach(async () => {
+    delete process.env.CAPSULE_ALLOWED_ROOTS;
     await Promise.all(
       tmpDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true }))
     );
@@ -136,7 +190,7 @@ describe("bridge-worker dispatch: governance/payout handlers", () => {
         policyPath,
         proposalPath,
         decisionPath,
-        txHashes: ["ABCDEF1234567890"],
+        txHashes: [TX_HASH_1, TX_HASH_2],
         executedOutputs: proposal.outputs,
         executedBy: "tester",
       },
@@ -366,7 +420,7 @@ describe("bridge-worker dispatch: governance/payout handlers", () => {
       expect(execution.verification.matchesApprovedProposal).toBe(true);
       expect(execution.verification.errors).toEqual([]);
       expect(execution.executionHash).toBeTruthy();
-      expect(execution.xrpl.txHashes).toEqual(["ABCDEF1234567890"]);
+      expect(execution.xrpl.txHashes).toEqual([TX_HASH_1, TX_HASH_2]);
     });
 
     /**
@@ -501,6 +555,89 @@ describe("bridge-worker dispatch: governance/payout handlers", () => {
           },
         })
       ).rejects.toThrow();
+    });
+
+    it("fails when optional hash fields are omitted ([c0a45501])", async () => {
+      const dir = await tmpDir();
+      const { policy, policyPath, proposalPath, decisionPath, execution, executionPath } =
+        await buildApprovedChain(dir);
+
+      // Strip executionHash and policyHash — desktop verify_payout must fail, never skip
+      const { executionHash: _eh, ...noExecHash } = execution;
+      await writeFile(executionPath, JSON.stringify(noExecHash), "utf-8");
+      const res1 = (await dispatch({
+        command: "verify_payout",
+        params: { policyPath, proposalPath, decisionPath, executionPath },
+      })) as { passed: boolean; checks: Array<{ name: string; passed: boolean }> };
+      expect(res1.passed).toBe(false);
+      expect(res1.checks.find((c) => c.name === "execution-hash-integrity")?.passed).toBe(false);
+
+      const { policyHash: _ph, ...noPolicyHash } = policy;
+      await writeFile(policyPath, JSON.stringify(noPolicyHash), "utf-8");
+      const res2 = (await dispatch({
+        command: "verify_payout",
+        params: { policyPath, proposalPath, decisionPath, executionPath },
+      })) as { passed: boolean; checks: Array<{ name: string; passed: boolean }> };
+      expect(res2.passed).toBe(false);
+      expect(res2.checks.find((c) => c.name === "policy-hash-integrity")?.passed).toBe(false);
+    });
+
+    it("fails when on-chain transactions are unexecuted or sent from wrong Account ([c0a45501])", async () => {
+      const dir = await tmpDir();
+      const { policyPath, proposalPath, decisionPath, executionPath } = await buildApprovedChain(dir);
+
+      mockRequest.mockRejectedValue(new Error("txnNotFound"));
+      const unexecuted = (await dispatch({
+        command: "verify_payout",
+        params: { policyPath, proposalPath, decisionPath, executionPath },
+      })) as { passed: boolean; checks: Array<{ name: string; passed: boolean }> };
+      expect(unexecuted.passed).toBe(false);
+      expect(unexecuted.checks.find((c) => c.name === "chain-tx-validated")?.passed).toBe(false);
+    });
+  });
+
+  describe("bridge-worker path containment ([7d0d2248])", () => {
+    it("rejects reads and writes outside CAPSULE_ALLOWED_ROOTS while allowing contained paths", async () => {
+      const allowedDir = await tmpDir();
+      const outsideDir = await tmpDir();
+      const outsideManifest = await writeJson(outsideDir, "secret.json", makeManifest());
+      const insideManifest = await writeJson(allowedDir, "manifest.json", makeManifest());
+
+      process.env.CAPSULE_ALLOWED_ROOTS = JSON.stringify([allowedDir]);
+
+      await expect(
+        dispatch({ command: "validate_manifest", params: { path: outsideManifest } })
+      ).rejects.toThrow(/outside the app's allowed directories/i);
+
+      await expect(
+        dispatch({
+          command: "create_governance_policy",
+          params: {
+            manifestPath: insideManifest,
+            outputPath: join(outsideDir, "canary.json"),
+            treasuryAddress: TREASURY,
+            signers: [{ address: ARTIST, role: "artist" }],
+            threshold: 1,
+            createdBy: "tester",
+          },
+        })
+      ).rejects.toThrow(/outside the app's allowed directories/i);
+
+      // Lexical traversal out of allowedDir is rejected
+      expect(() =>
+        assertBridgePathsAllowed(
+          "validate_manifest",
+          { path: join(allowedDir, "..", "escape.json") },
+          [allowedDir]
+        )
+      ).toThrow(/outside the app's allowed directories/i);
+
+      // Legitimate path inside allowedDir succeeds
+      const ok = (await dispatch({
+        command: "validate_manifest",
+        params: { path: insideManifest },
+      })) as { valid: boolean };
+      expect(ok.valid).toBe(true);
     });
   });
 });

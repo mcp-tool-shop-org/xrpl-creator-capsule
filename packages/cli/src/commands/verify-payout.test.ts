@@ -151,8 +151,9 @@ async function writeArtifacts() {
 }
 
 function validatedTesSuccessTx(overrides?: {
+  account?: string;
   destination?: string;
-  deliveredAmount?: string;
+  deliveredAmount?: string | { currency?: string; issuer?: string; value?: string };
   txResult?: string;
   validated?: boolean;
 }) {
@@ -166,6 +167,7 @@ function validatedTesSuccessTx(overrides?: {
       },
       tx_json: {
         TransactionType: "Payment",
+        Account: overrides?.account ?? TREASURY,
         Destination: overrides?.destination ?? RECIPIENT,
         Amount: overrides?.deliveredAmount ?? AMOUNT_DROPS,
       },
@@ -245,5 +247,106 @@ describe("verifyPayout — chain verification (F-7ebc796c)", () => {
     expect(
       result.checks.some((c) => c.name.startsWith("chain-") && !c.passed)
     ).toBe(true);
+  });
+
+  it("fails verification when payment sender Account does not match treasuryAddress ([c0a45501])", async () => {
+    mockRequest.mockResolvedValueOnce(
+      validatedTesSuccessTx({ account: WRONG_RECIPIENT })
+    );
+
+    const result = await verifyPayout(paths);
+
+    expect(result.passed).toBe(false);
+    expect(
+      result.checks.find((c) => c.name === "chain-tx-payment-match")?.passed
+    ).toBe(false);
+  });
+
+  it("fails verification when execution receipt replays duplicate txHashes across outputs ([c0a45501])", async () => {
+    const policy = stampPolicyHash({
+      ...buildPolicy(),
+      policyHash: undefined,
+    });
+    const proposal = stampProposalHash({
+      ...buildProposal(policy),
+      proposalHash: undefined,
+      outputs: [
+        { address: RECIPIENT, amount: AMOUNT_DROPS, asset: "XRP", role: "artist", reason: "Part 1" },
+        { address: RECIPIENT, amount: AMOUNT_DROPS, asset: "XRP", role: "artist", reason: "Part 2" },
+      ],
+    });
+    const decision = buildDecision(policy, proposal);
+    const execution = stampExecutionHash({
+      ...buildExecution(policy, proposal, decision),
+      executionHash: undefined,
+      xrpl: { txHashes: [TX_HASH, TX_HASH] },
+      executedOutputs: proposal.outputs,
+    });
+
+    await writeFile(paths.policyPath, JSON.stringify(policy));
+    await writeFile(paths.proposalPath, JSON.stringify(proposal));
+    await writeFile(paths.decisionPath, JSON.stringify(decision));
+    await writeFile(paths.executionPath, JSON.stringify(execution));
+
+    mockRequest.mockResolvedValue(validatedTesSuccessTx());
+
+    const result = await verifyPayout(paths);
+
+    expect(result.passed).toBe(false);
+    expect(result.checks.find((c) => c.name === "chain-tx-unique")?.passed).toBe(false);
+  });
+
+  it("validates issued-currency currency code and issuer metadata on IOU payouts ([c0a45501])", async () => {
+    const IOU_ISSUER = otherPair.operator.address;
+    const policy = stampPolicyHash({
+      ...buildPolicy(),
+      policyHash: undefined,
+      payoutPolicy: { allowedAssets: [`USD:${IOU_ISSUER}`], allowPartialPayouts: false },
+    });
+    const proposal = stampProposalHash({
+      ...buildProposal(policy),
+      proposalHash: undefined,
+      outputs: [
+        { address: RECIPIENT, amount: "25.50", asset: `USD:${IOU_ISSUER}`, role: "artist", reason: "IOU payout" },
+      ],
+    });
+    const decision = buildDecision(policy, proposal);
+    const execution = stampExecutionHash({
+      ...buildExecution(policy, proposal, decision),
+      executionHash: undefined,
+      executedOutputs: proposal.outputs,
+    });
+
+    await writeFile(paths.policyPath, JSON.stringify(policy));
+    await writeFile(paths.proposalPath, JSON.stringify(proposal));
+    await writeFile(paths.decisionPath, JSON.stringify(decision));
+    await writeFile(paths.executionPath, JSON.stringify(execution));
+
+    // Wrong currency code must fail
+    mockRequest.mockResolvedValueOnce(
+      validatedTesSuccessTx({
+        deliveredAmount: { currency: "EUR", issuer: IOU_ISSUER, value: "25.50" },
+      })
+    );
+    const badCurrency = await verifyPayout(paths);
+    expect(badCurrency.passed).toBe(false);
+
+    // Wrong issuer must fail
+    mockRequest.mockResolvedValueOnce(
+      validatedTesSuccessTx({
+        deliveredAmount: { currency: "USD", issuer: WRONG_RECIPIENT, value: "25.50" },
+      })
+    );
+    const badIssuer = await verifyPayout(paths);
+    expect(badIssuer.passed).toBe(false);
+
+    // Exact matching currency + issuer + decimal value passes
+    mockRequest.mockResolvedValueOnce(
+      validatedTesSuccessTx({
+        deliveredAmount: { currency: "USD", issuer: IOU_ISSUER, value: "25.5" },
+      })
+    );
+    const goodIou = await verifyPayout(paths);
+    expect(goodIou.passed).toBe(true);
   });
 });

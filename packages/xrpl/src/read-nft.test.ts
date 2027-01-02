@@ -20,7 +20,7 @@ vi.mock("xrpl", async (importOriginal) => {
   };
 });
 
-import { readNftFromLedger, LedgerReadError } from "./read-nft.js";
+import { readNftFromLedger, readNftsFromLedger, LedgerReadError } from "./read-nft.js";
 
 const ACCOUNT = "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh";
 const ISSUER = "rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe";
@@ -152,5 +152,42 @@ describe("readNftFromLedger", () => {
     expect((caught as Error).message).toContain("connection timed out");
     expect((caught as LedgerReadError).cause).toBeInstanceOf(Error);
     expect(mockDisconnect).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("readNftsFromLedger — batched multi-edition scan ([7a17c063])", () => {
+  it("scans each account at most once over a single connection and short-circuits when all editions are found on the first account", async () => {
+    const ids = Array.from({ length: 10 }, (_, i) => `TOKEN_${i}`);
+    mockRequest.mockResolvedValueOnce({
+      result: { account_nfts: ids.map((id) => nftRecord(id)) },
+    });
+
+    const map = await readNftsFromLedger([ACCOUNT, ISSUER], ids, "testnet");
+
+    expect(map.size).toBe(10);
+    // Single connect/disconnect and single account_nfts call (ISSUER skipped)
+    expect(mockConnect).toHaveBeenCalledTimes(1);
+    expect(mockDisconnect).toHaveBeenCalledTimes(1);
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to the second account only for remaining editions and handles actNotFound", async () => {
+    mockRequest
+      .mockRejectedValueOnce(new Error("Account not found: actNotFound"))
+      .mockResolvedValueOnce({
+        result: { account_nfts: [nftRecord(TOKEN_PAGE_1)] },
+      });
+
+    const map = await readNftsFromLedger(
+      [ACCOUNT, ISSUER],
+      [TOKEN_PAGE_1, TOKEN_PAGE_2],
+      "testnet"
+    );
+
+    expect(map.has(TOKEN_PAGE_1)).toBe(true);
+    expect(map.has(TOKEN_PAGE_2)).toBe(false);
+    expect(mockConnect).toHaveBeenCalledTimes(1);
+    expect(mockDisconnect).toHaveBeenCalledTimes(1);
+    expect(mockRequest).toHaveBeenCalledTimes(2);
   });
 });

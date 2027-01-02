@@ -21,7 +21,7 @@ import {
 } from "@capsule/core";
 import {
   verifyAuthorizedMinter,
-  readNftFromLedger,
+  readNftsFromLedger,
   checkHolder,
 } from "@capsule/xrpl";
 import { readJsonFile } from "../lib/json-input.js";
@@ -72,6 +72,8 @@ export function buildMintFactsLines(
 ): { lines: string[]; passed: boolean } {
   const lines: string[] = [];
   const lengthMismatch = nftTokenIds.length !== mintTxHashes.length;
+  const duplicateTokens = new Set(nftTokenIds).size !== nftTokenIds.length;
+  const duplicateTxs = new Set(mintTxHashes).size !== mintTxHashes.length;
 
   if (lengthMismatch) {
     lines.push(
@@ -81,6 +83,13 @@ export function buildMintFactsLines(
         `confirmed data.`
     );
   }
+  if (duplicateTokens || duplicateTxs) {
+    lines.push(
+      `WARNING: duplicate NFTokenIDs or mintTxHashes detected in receipt ` +
+        `(${new Set(nftTokenIds).size}/${nftTokenIds.length} unique tokens, ` +
+        `${new Set(mintTxHashes).size}/${mintTxHashes.length} unique txs).`
+    );
+  }
 
   for (let i = 0; i < nftTokenIds.length; i++) {
     lines.push(`  Token ${i + 1}: ${nftTokenIds[i]}`);
@@ -88,7 +97,7 @@ export function buildMintFactsLines(
   }
   lines.push(`Transfer fee: ${transferFee} basis points`);
 
-  return { lines, passed: !lengthMismatch };
+  return { lines, passed: !lengthMismatch && !duplicateTokens && !duplicateTxs };
 }
 
 export async function recoverRelease(
@@ -232,36 +241,35 @@ export async function recoverRelease(
     );
     if (!minterCheck.verified) chainOk = false;
 
-    // Verify every minted edition still exists on-chain — not just the
-    // first. A fabricated or stale token id in editions 2..N must not slip
-    // through just because edition 1 checks out.
+    // Verify every unique minted edition still exists on-chain using a single
+    // batched ledger scan across operator and issuer accounts.
     if (receipt.xrpl.nftTokenIds.length > 0) {
+      const uniqueTokenIds = [...new Set(receipt.xrpl.nftTokenIds)];
       const total = receipt.xrpl.nftTokenIds.length;
+      const onChainById = await readNftsFromLedger(
+        [receipt.operatorAddress, receipt.issuerAddress],
+        uniqueTokenIds,
+        receipt.network
+      );
+
       let confirmed = 0;
       const notFound: string[] = [];
 
-      for (const tokenId of receipt.xrpl.nftTokenIds) {
-        let nft = await readNftFromLedger(
-          receipt.operatorAddress,
-          tokenId,
-          receipt.network
-        );
-        if (!nft) {
-          nft = await readNftFromLedger(
-            receipt.issuerAddress,
-            tokenId,
-            receipt.network
-          );
-        }
-
-        if (nft) {
+      for (const tokenId of uniqueTokenIds) {
+        if (onChainById.has(tokenId)) {
           confirmed++;
         } else {
           notFound.push(tokenId);
         }
       }
 
-      chainLines.push(`${confirmed}/${total} editions confirmed on ledger`);
+      chainLines.push(`${confirmed}/${total} unique editions confirmed on ledger`);
+      if (uniqueTokenIds.length !== total) {
+        chainLines.push(
+          `  WARNING: duplicate NFTokenIDs in receipt (${uniqueTokenIds.length} unique of ${total})`
+        );
+        chainOk = false;
+      }
       if (confirmed !== total) {
         for (const tokenId of notFound) {
           chainLines.push(`  NOT found on ledger: ${tokenId.slice(0, 16)}...`);
